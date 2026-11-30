@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.PayInterfaceConfigMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.PayInterfaceConfig">
+        <id column="id" property="id" />
+        <result column="info_type" property="infoType" />
+        <result column="info_id" property="infoId" />
+        <result column="if_code" property="ifCode" />
+        <result column="if_params" property="ifParams" />
+        <result column="state" property="state" />
+        <result column="is_open_applyment" property="isOpenApplyment" />
+        <result column="is_check_bill" property="isCheckBill" />
+        <result column="ignore_check_bill_mch_nos" property="ignoreCheckBillMchNos" />
+        <result column="division_rules" property="divisionRules" />
+        <result column="cashout_params" property="cashoutParams" />
+        <result column="division_params" property="divisionParams" />
+        <result column="applyment_ext_params" property="applymentExtParams" />
+        <result column="activity_ext_params" property="activityExtParams" />
+        <result column="other_params" property="otherParams" />
+        <result column="unionpay_pid_params" property="unionpayPidParams" />
+        <result column="oauth2_info_id" property="oauth2InfoId" />
+        <result column="sett_hold_day" property="settHoldDay" />
+        <result column="remark" property="remark" />
+        <result column="created_uid" property="createdUid" />
+        <result column="created_by" property="createdBy" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_uid" property="updatedUid" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <resultMap id="resultList" type="com.jeequan.jeepay.db.entity.PayInterfaceConfig" extends="BaseResultMap">
+        <result column="isvNo" property="ext.isvNo" />
+        <result column="mchNo" property="ext.mchNo" />
+        <result column="appId" property="ext.appId" />
+        <result column="appName" property="ext.appName" />
+    </resultMap>
+
+    <select id="queryPage" resultMap="BaseResultMap">
+        select c.*, a.isv_no as isvNo, a.mch_no as mchNo, a.app_id as appId, a.app_name as appName from t_pay_interface_config c
+        inner join t_mch_app a on c.info_id = a.app_id and a.state = 1
+        inner join t_pay_interface_config isv_c on a.isv_no = isv_c.info_id and isv_c.if_code = c.if_code and isv_c.info_type = 'ISV'
+        where c.state = 1 and c.info_type = 'MCH_APP' and c.if_params != '{}'
+        <if test="payConfigIdSet != null">
+            AND (isv_c.id in
+            <foreach item="item" index="index" collection="payConfigIdSet" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+        <if test="appId != null">
+            and c.info_id = #{appId}
+        </if>
+        <if test="mchNoSet != null">
+            AND (a.mch_no in
+            <foreach item="item" index="index" collection="mchNoSet" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+        order by c.created_at DESC
+    </select>
+
+</mapper>

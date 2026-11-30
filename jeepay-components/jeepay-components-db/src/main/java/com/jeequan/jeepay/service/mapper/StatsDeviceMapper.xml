@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.StatsDeviceMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.StatsDevice">
+        <id column="id" property="id" />
+        <result column="stats_date" property="statsDate" />
+        <result column="device_type" property="deviceType" />
+        <result column="device_no" property="deviceNo" />
+        <result column="provider" property="provider" />
+        <result column="store_id" property="storeId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="agent_no" property="agentNo" />
+        <result column="isv_no" property="isvNo" />
+        <result column="total_count" property="totalCount" />
+        <result column="total_amount" property="totalAmount" />
+        <result column="success_count" property="successCount" />
+        <result column="success_amount" property="successAmount" />
+        <result column="fee" property="fee" />
+        <result column="real_amount" property="realAmount" />
+        <result column="refund_count" property="refundCount" />
+        <result column="refund_amount" property="refundAmount" />
+        <result column="success_rate" property="successRate" />
+        <result column="state" property="state" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <sql id="dateParams">
+        <if test="param.beginDate != null"> AND created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND created_at &lt;= #{param.endDate} </if>
+    </sql>
+
+    <!-- 设备统计 -->
+    <select id="selectDeviceStats" parameterType="java.util.Map" resultMap="BaseResultMap">
+        SELECT total.device_type, total.device_no, total.device_provider AS provider, total.store_id, total.mch_no, total.agent_no,
+            IFNULL(total.count, 0) AS total_count, IFNULL(total.amount, 0) AS total_amount,
+            IFNULL(success.count, 0) AS success_count, IFNULL(success.amount, 0) AS success_amount,
+            IFNULL(success.fee, 0) AS fee, IFNULL((IFNULL(success.amount, 0) - IFNULL(success.fee, 0)), 0) AS real_amount,
+            IFNULL(refund.count, 0) AS refund_count, IFNULL(refund.amount, 0) AS refund_amount,
+            IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS success_rate
+
+        FROM
+
+         (SELECT device_type, device_no, IFNULL(IF(device_provider="",'qr_code', device_provider), 'qr_code') AS device_provider, store_id, mch_no, agent_no,
+                 SUM(amount) AS amount, COUNT(1) AS count FROM t_pay_order
+          WHERE device_no IS NOT NULL AND device_no != ''
+         <include refid="dateParams"/>
+         <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+         GROUP BY device_no, device_type, store_id) AS total
+
+        LEFT JOIN (SELECT tpo.device_type, tpo.device_no, tpo.store_id, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_order_fee_amount) AS fee FROM t_pay_order tpo
+            WHERE state IN (2,4,5) AND device_no IS NOT NULL AND device_no != ''
+            <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+            <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+            <if test="param.mchNo != null"> AND tpo.mch_no = #{param.mchNo} </if>
+        GROUP BY tpo.device_no, tpo.device_type, tpo.store_id) AS success
+        ON total.device_no = success.device_no AND total.device_type = success.device_type AND total.store_id = success.store_id
+
+        LEFT JOIN (SELECT device_type, device_no, store_id, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order
+            WHERE state = 2 AND device_no IS NOT NULL AND device_no != ''
+            <include refid="dateParams"/>
+            <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+        GROUP BY device_no, device_type, store_id) AS refund
+        ON total.device_no = refund.device_no AND total.device_type = refund.device_type AND total.store_id = refund.store_id
+
+        LEFT JOIN
+        (SELECT qrc_id AS device_no, 'qr_code' AS device_type, 'qr_code' AS provider FROM t_mch_qrcode_card
+        UNION ALL
+        SELECT device_no, (CASE device_type
+            WHEN 3 THEN 'scan_pos' WHEN 4 THEN 'auto_pos' WHEN 5 THEN 'cash_plugin' WHEN 6 THEN 'face_app' WHEN 7 THEN 'ruyi_lite' WHEN 8 THEN 'channel_qr_code' END), provider FROM t_mch_store_device
+        WHERE device_type != 1 AND device_type != 2) AS device
+        ON total.device_no = device.device_no AND total.device_type = device.device_type AND total.device_provider = device.provider
+
+        WHERE total.device_type IS NOT NULL and total.device_no IS NOT NULL
+        GROUP BY total.device_type, total.device_no, total.store_id
+    </select>
+
+    <!-- 设备今日数据统计总数 -->
+    <select id="selectStatsCount" resultType="java.lang.Long">
+        SELECT COUNT(device.device_no) FROM
+        (SELECT qrc_id AS device_no, 'qr_code' AS device_type, mch_no, agent_no, store_id FROM t_mch_qrcode_card
+        UNION ALL
+        SELECT device_no, (CASE device_type
+            WHEN 3 THEN 'scan_pos' WHEN 4 THEN 'auto_pos' WHEN 5 THEN 'cash_plugin' WHEN 6 THEN 'face_app' WHEN 7 THEN 'ruyi_lite' WHEN 8 THEN 'channel_qr_code' END), mch_no, agent_no, store_id
+            FROM t_mch_store_device WHERE device_type != 1 AND device_type != 2
+        ) AS device
+        WHERE 1=1
+        <include refid="selectParamsDevice"/>
+    </select>
+
+    <!-- 设备今日数据查询 -->
+    <select id="selectTodayStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT device.device_no AS deviceNo, IFNULL(device.device_name, '') AS deviceName, device.provider,
+        device.device_type AS deviceType,
+        IFNULL(total.count, 0) AS allCount, IFNULL(success.amount, 0) AS allAmount, IFNULL(success.fee, 0) AS fee,
+        IFNULL(success.count, 0) AS payCount, (IFNULL(success.amount, 0) - IFNULL(success.fee, 0)) AS payAmount,
+        IFNULL(refund.count, 0) AS refundCount, IFNULL(refund.amount, 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS round
+
+        <include refid="todaySql"/>
+
+        GROUP BY device.device_no, device.device_type, device.provider
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 设备非今日数据统计总数 -->
+    <select id="selectOtherDayStatsCount" resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT(sd.device_no))
+        <include refid="otherDaySql"/>
+    </select>
+
+    <!-- 设备非今日统计列表 -->
+    <select id="selectStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT sd.device_no AS deviceNo, IFNULL(device.device_name, '') AS deviceName,
+               sd.device_type AS deviceType, sd.provider,
+        IFNULL(sd.allAmount, 0) AS allAmount, IFNULL(sd.payAmount, 0) AS payAmount,
+        IFNULL(sd.refundAmount, 0) AS refundAmount, IFNULL(sd.fee, 0) AS fee, IFNULL(sd.allCount, 0) AS allCount,
+        IFNULL(sd.payCount, 0) AS payCount, IFNULL(sd.refundCount, 0) AS refundCount, IFNULL(sd.round, 0) AS round
+
+        <include refid="otherDaySql"/>
+
+        GROUP BY sd.device_no, sd.device_type, sd.provider
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 今日数据 -->
+    <sql id="todaySql">
+        FROM
+
+        (SELECT qrc_id AS device_no, 'qr_code' AS device_type, 'qr_code' AS provider, qrc_alias AS device_name, store_id, mch_no, agent_no FROM t_mch_qrcode_card
+            UNION ALL
+        SELECT device_no, (CASE device_type
+            WHEN 3 THEN 'scan_pos' WHEN 4 THEN 'auto_pos' WHEN 5 THEN 'cash_plugin' WHEN 6 THEN 'face_app' WHEN 7 THEN 'ruyi_lite' WHEN 8 THEN 'channel_qr_code' END),
+               provider, device_name, store_id, mch_no, agent_no FROM t_mch_store_device
+            WHERE device_type != 1 AND device_type != 2
+        ) AS device
+
+        LEFT JOIN (SELECT device_no, device_type, IFNULL(device_provider, 'qr_code') AS device_provider, COUNT(1) AS count FROM t_pay_order
+            WHERE device_no IS NOT NULL AND device_no != ''
+            <include refid="dateParams"/>
+            GROUP BY device_no, device_type, device_provider)
+        AS total ON device.device_no = total.device_no AND device.device_type = total.device_type AND device.provider = total.device_provider
+
+        LEFT JOIN (SELECT device_no, device_type, IFNULL(device_provider, 'qr_code') AS device_provider, COUNT(1) AS count,
+            SUM(amount) AS amount, SUM(mch_fee_amount) AS fee FROM t_pay_order
+            WHERE state IN (2,4,5) AND device_no IS NOT NULL AND device_no != ''
+            <include refid="dateParams"/>
+            GROUP BY device_no, device_type, device_provider)
+        AS success ON device.device_no = success.device_no AND device.device_type = success.device_type AND device.provider = success.device_provider
+
+        LEFT JOIN (SELECT device_type, device_no, IFNULL(device_provider, 'qr_code') AS device_provider, COUNT(1) AS count,
+            SUM(refund_amount) AS amount FROM t_refund_order
+            WHERE state = 2 AND device_no IS NOT NULL AND device_no != ''
+            <include refid="dateParams"/>
+            GROUP BY device_no, device_type, device_provider)
+        AS refund ON device.device_no = refund.device_no AND device.device_type = refund.device_type AND device.provider = refund.device_provider
+
+        WHERE 1=1
+        <include refid="selectParamsDevice"/>
+    </sql>
+
+    <!-- 非今日数据 -->
+    <sql id="otherDaySql">
+        FROM
+
+        (SELECT device_no, device_type, provider, store_id, mch_no, agent_no,
+            SUM(success_amount) AS allAmount, SUM(real_amount) AS payAmount, SUM(refund_amount) AS refundAmount,
+            SUM(fee) AS fee, SUM(total_count) AS allCount, SUM(success_count) AS payCount, SUM(refund_count) AS refundCount,
+            ROUND((SUM(success_count) / SUM(total_count)) * 100, 2) AS round FROM t_stats_device
+        WHERE 1=1
+        <include refid="selectParams"/>
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        GROUP BY device_no, device_type, provider
+        ORDER BY ${param.orderType}) AS sd
+
+        LEFT JOIN
+        (SELECT qrc_id AS device_no, 'qr_code' AS device_type, 'qr_code' AS provider, qrc_alias AS device_name FROM t_mch_qrcode_card
+        UNION ALL
+        SELECT device_no, (CASE device_type
+        WHEN 3 THEN 'scan_pos' WHEN 4 THEN 'auto_pos' WHEN 5 THEN 'cash_plugin' WHEN 6 THEN 'face_app' WHEN 7 THEN 'ruyi_lite' WHEN 8 THEN 'channel_qr_code' END), provider, device_name
+        FROM t_mch_store_device
+        WHERE device_type != 1 AND device_type != 2) AS device
+        ON sd.device_no = device.device_no AND sd.device_type = device.device_type AND sd.provider = device.provider
+    </sql>
+
+    <!-- 设备今日统计总计 -->
+    <select id="selectTodayStats4Device" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(total.count), 0) AS allCount, IFNULL(SUM(success.amount), 0) AS allAmount, IFNULL(SUM(success.fee), 0) AS fee,
+        IFNULL(SUM(success.count), 0) AS payCount, (IFNULL(SUM(success.amount), 0) - IFNULL(SUM(success.fee), 0)) AS payAmount,
+        IFNULL(SUM(refund.count), 0) AS refundCount, IFNULL(SUM(refund.amount), 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(SUM(success.count), 0)/IFNULL(SUM(total.count), 0)*100, 2), 0) AS round
+
+        <include refid="todaySql"/>
+    </select>
+
+    <!-- 设备非今日统计总计 -->
+    <select id="selectStats4Device" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(allAmount), 0) AS allAmount, IFNULL(SUM(allCount), 0) AS allCount, IFNULL(SUM(payAmount), 0) AS payAmount, IFNULL(SUM(payCount), 0) AS payCount,
+        IFNULL(SUM(fee), 0) AS fee, IFNULL(SUM(refundAmount), 0) AS refundAmount, IFNULL(SUM(refundCount), 0) AS refundCount,
+        IFNULL(ROUND((IFNULL(SUM(payCount), 0) / IFNULL(SUM(allCount), 0)) * 100, 2), 0) AS round
+        <include refid="otherDaySql"/>
+    </select>
+
+    <!-- 设备公共参数 -->
+    <sql id="selectParams">
+        <if test="param.deviceNo != null"> AND device_no = #{param.deviceNo} </if>
+        <if test="param.deviceType != null"> AND device_type = #{param.deviceType} </if>
+        <if test="param.agentNo != null"> AND agent_no = #{param.agentNo} </if>
+        <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+        <if test="param.storeId != null"> AND store_id = #{param.storeId} </if>
+        <if test="param.deviceNoList != null"> AND (device_no in
+            <foreach item="item" index="index" collection="param.deviceNoList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+        <if test="param.agentSubList != null"> AND (agent_no in
+            <foreach item="item" index="index" collection="param.agentSubList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+        <if test="param.storeIdList != null"> AND store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </sql>
+
+    <sql id="selectParamsDevice">
+        <if test="param.deviceNo != null"> AND device.device_no = #{param.deviceNo} </if>
+        <if test="param.deviceType != null"> AND device.device_type = #{param.deviceType} </if>
+        <if test="param.agentNo != null"> AND device.agent_no = #{param.agentNo} </if>
+        <if test="param.mchNo != null"> AND device.mch_no = #{param.mchNo} </if>
+        <if test="param.storeId != null"> AND device.store_id = #{param.storeId} </if>
+        <if test="param.deviceNoList != null"> AND (device.device_no in
+            <foreach item="item" index="index" collection="param.deviceNoList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+        <if test="param.agentSubList != null"> AND (device.agent_no in
+            <foreach item="item" index="index" collection="param.agentSubList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+        <if test="param.storeIdList != null"> AND device.store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="param.epuserUid != null"> AND device.mch_no in (select innmch.mch_no from t_mch_info innmch where innmch.created_uid = #{param.epuserUid}) </if>
+    </sql>
+
+</mapper>

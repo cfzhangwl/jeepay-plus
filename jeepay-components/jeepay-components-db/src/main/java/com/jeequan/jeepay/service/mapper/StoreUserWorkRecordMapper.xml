@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.StoreUserWorkRecordMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.StoreUserWorkRecord">
+        <id column="id" property="id" />
+        <result column="sys_user_id" property="sysUserId" />
+        <result column="login_username" property="loginUsername" />
+        <result column="realname" property="realname" />
+        <result column="user_no" property="userNo" />
+        <result column="store_id" property="storeId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="success_count" property="successCount" />
+        <result column="success_amount" property="successAmount" />
+        <result column="refund_count" property="refundCount" />
+        <result column="refund_amount" property="refundAmount" />
+        <result column="work_start_time" property="workStartTime" />
+        <result column="login_page_type" property="loginPageType" />
+        <result column="work_end_time" property="workEndTime" />
+        <result column="logout_page_type" property="logoutPageType" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

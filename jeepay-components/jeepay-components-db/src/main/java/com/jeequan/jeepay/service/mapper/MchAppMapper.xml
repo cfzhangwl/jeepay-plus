@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.MchAppMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.MchApp">
+        <id column="app_id" property="appId" />
+        <result column="app_name" property="appName" />
+        <result column="mch_no" property="mchNo" />
+        <result column="agent_no" property="agentNo" />
+        <result column="top_agent_no" property="topAgentNo" />
+        <result column="isv_no" property="isvNo" />
+        <result column="default_flag" property="defaultFlag" />
+        <result column="state" property="state" />
+        <result column="choose_if_code_flag" property="chooseIfCodeFlag" />
+        <result column="app_sign_type" property="appSignType" />
+        <result column="app_rsa2_public_key" property="appRsa2PublicKey" />
+        <result column="app_secret" property="appSecret" typeHandler="com.jeequan.jeepay.db.typehandler.EncryptTypeHandler" />
+        <result column="remark" property="remark" />
+        <result column="created_uid" property="createdUid" />
+        <result column="created_by" property="createdBy" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <!-- 商户应用列表 -->
+    <select id="selectMchAppList" resultMap="BaseResultMap" parameterType="java.util.Map" >
+        SELECT a.app_id, a.mch_no, a.app_name, a.agent_no, a.top_agent_no, a.default_flag, a.state FROM t_mch_app a
+        INNER JOIN t_mch_info i ON a.mch_no = i.mch_no
+        WHERE 1=1
+        <if test="type != null">AND i.type = #{type}</if>
+        ;
+    </select>
+
+</mapper>

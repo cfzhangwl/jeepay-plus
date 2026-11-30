@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.OrderProfitSettRecordMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.OrderProfitSettRecord">
+        <id column="rid" property="rid" />
+        <result column="info_id" property="infoId" />
+        <result column="info_type" property="infoType" />
+        <result column="info_name" property="infoName" />
+        <result column="info_payway_fee_detail" property="infoPaywayFeeDetail" typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler" />
+        <result column="pay_order_id" property="payOrderId" />
+        <result column="refund_order_id" property="refundOrderId" />
+        <result column="cal_type" property="calType" />
+        <result column="cal_base_amount" property="calBaseAmount" />
+        <result column="cal_profit_amount" property="calProfitAmount" />
+        <result column="cal_fee_amount" property="calFeeAmount" />
+        <result column="entry_state" property="entryState" />
+        <result column="entry_time" property="entryTime" />
+        <result column="task_time" property="taskTime" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+
+    <!-- 查询需要结算的 支付订单号列表 -->
+    <select id="queryWaitSettPayOrderIdList" resultType="String">
+        select DISTINCT(pay_order_id) from t_order_profit_sett_record where entry_state = 0 and entry_time &lt;= now()
+
+        <if test="errorOrderIdList != null">
+            AND (
+            pay_order_id not in
+            <foreach item="item" index="index" collection="errorOrderIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+
+    </select>
+
+
+    <!-- 查询订单的分润信息， 根据infoId和infoType等分组汇总 -->
+    <select id="queryOrderProfitSum" parameterType="Map" resultMap="BaseResultMap">
+
+        select info_id, info_type, info_name, sum(cal_profit_amount) as cal_profit_amount, sum(cal_fee_amount) as cal_fee_amount, entry_state
+        from t_order_profit_sett_record
+        where pay_order_id  = #{payOrderId}
+        <if test="infoId != null">
+            and info_id = #{infoId}
+        </if>
+        <if test="infoType != null">
+            and info_type = #{infoType}
+        </if>
+
+        GROUP BY info_id, info_type, info_name, entry_state
+
+    </select>
+
+    <!-- 查询代理商分润，以代理商分组 -->
+    <select id="selectAgentProfit" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT info_id AS agentNo, IFNULL(SUM(cal_profit_amount), 0) AS agentProfit FROM t_order_profit_sett_record profit
+        WHERE 1=1
+        <if test="param.agentNoList != null">
+            AND info_id IN
+            <foreach item="item" index="index" collection="param.agentNoList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        AND info_type = 'AGENT'
+        <if test="param.createdStart != null">AND created_at &gt;= #{param.createdStart}</if>
+        <if test="param.createdEnd != null">AND created_at &lt;= #{param.createdEnd}</if>
+        GROUP BY info_id
+    </select>
+
+
+
+</mapper>

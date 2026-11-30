@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.MchQrcodeCardMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.MchQrcodeCard">
+        <id column="qrc_id" property="qrcId" />
+        <result column="batch_id" property="batchId" />
+        <result column="qrc_alias" property="qrcAlias" />
+        <result column="mch_no" property="mchNo" />
+        <result column="agent_no" property="agentNo" />
+        <result column="app_id" property="appId" />
+        <result column="store_id" property="storeId" />
+        <result column="bind_state" property="bindState" />
+        <result column="entry_page" property="entryPage" />
+        <result column="url_placeholder" property="urlPlaceholder" />
+        <result column="fixed_flag" property="fixedFlag" />
+        <result column="fixed_pay_amount" property="fixedPayAmount" />
+        <result column="alipay_way_code" property="alipayWayCode" />
+        <result column="qrc_state" property="qrcState" />
+        <result column="qrc_belong_type" property="qrcBelongType" />
+        <result column="qrc_shell_id" property="qrcShellId" />
+        <result column="remark" property="remark" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+
+    <!-- 查询当前的批次号总数 -->
+    <select id="selectBatchIdDistinctCount" resultType="Integer">
+
+        select count(1) from (
+             select DISTINCT(batch_id) from t_mch_qrcode_card
+             <where>
+                 <if test="createdStart != null">and created_at &gt;= #{createdStart}</if>
+                 <if test="createdEnd != null">and created_at &lt;= #{createdEnd}</if>
+             </where>
+            ) as t_mch_qrcode_card
+
+    </select>
+
+</mapper>

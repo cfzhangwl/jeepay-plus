@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.SysUserMchStoreRelaMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.SysUserMchStoreRela">
+        <id column="sys_user_id" property="sysUserId" />
+        <result column="user_type" property="userType" />
+        <result column="store_id" property="storeId" />
+        <result column="store_name" property="storeName" />
+    </resultMap>
+
+</mapper>

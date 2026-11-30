@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.MchQrcShellMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.MchQrcShell">
+        <id column="sid" property="sid" />
+        <result column="shell_alias" property="shellAlias" />
+        <result column="sys_type" property="sysType" />
+        <result column="belong_info_id" property="belongInfoId" />
+        <result column="style_code" property="styleCode" />
+        <result column="config_info" property="configInfo" />
+        <result column="shell_img_view_url" property="shellImgViewUrl" />
+        <result column="remark" property="remark" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

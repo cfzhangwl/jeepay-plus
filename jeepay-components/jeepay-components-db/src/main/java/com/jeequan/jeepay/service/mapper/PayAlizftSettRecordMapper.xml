@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.PayAlizftSettRecordMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.PayAlizftSettRecord">
+        <id column="id" property="id" />
+        <result column="pay_order_id" property="payOrderId" />
+        <result column="app_id" property="appId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="mch_name" property="mchName" />
+        <result column="agent_no" property="agentNo" />
+        <result column="isv_no" property="isvNo" />
+        <result column="pay_order_amount" property="payOrderAmount" />
+        <result column="pay_order_subject" property="payOrderSubject" />
+        <result column="channel_order_no" property="channelOrderNo" />
+        <result column="sub_mch_id" property="subMchId" />
+        <result column="state" property="state" />
+        <result column="sett_time" property="settTime" />
+        <result column="retry_count" property="retryCount" />
+        <result column="apply_info" property="applyInfo" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <!-- 更新直付通结算记录状态 -->
+    <update id="updateWait2StatusAndCountAndMsg">
+
+        update t_pay_alizft_sett_record
+        set retry_count = retry_count + 1,
+        `state` = #{state},
+        apply_info = #{applyInfo}
+        where `state` in (1, 5) and id  = #{id}
+
+    </update>
+</mapper>

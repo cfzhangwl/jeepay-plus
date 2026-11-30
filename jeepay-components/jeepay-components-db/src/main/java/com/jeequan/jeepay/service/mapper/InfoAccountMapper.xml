@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.InfoAccountMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.InfoAccount">
+        <id column="info_id" property="infoId" />
+        <result column="info_type" property="infoType" />
+        <result column="balance_amount" property="balanceAmount" />
+        <result column="un_amount" property="unAmount" />
+        <result column="audit_profit_amount" property="auditProfitAmount" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <!-- 变动金额 （判断是否足够） -->
+    <update id="changeBalanceAmount">
+        update t_info_account set balance_amount = balance_amount + #{changeAmount}
+        where
+             info_id = #{infoId} and info_type = #{infoType}
+        <!-- 是否判断大于 0  -->
+        <if test="checkEnough" >
+            and (balance_amount + #{changeAmount} ) >= 0
+            and (balance_amount + #{changeAmount} - un_amount) >= 0
+        </if>
+    </update>
+
+    <!-- 同时更新： 变动金额  & 不可用金额 -->
+    <update id="changeBalanceAmountAndUnAmount">
+        update t_info_account
+        set balance_amount = balance_amount + #{changeAmount}
+        , un_amount = un_amount + #{changeAmount}
+        where
+            info_id = #{infoId} and info_type = #{infoType}
+            and (un_amount + #{changeAmount}) >= 0
+
+          <!-- 不校验钱包是否为负数 。
+              and (balance_amount + #{changeAmount} ) >= 0
+              and ( (balance_amount + #{changeAmount}) - (un_amount + #{changeAmount}) ) >= 0
+          -->
+    </update>
+
+    <!-- 变动不可用金额 （判断是否足够） -->
+    <update id="changeUnAmount">
+        update t_info_account set un_amount = un_amount + #{changeAmount}
+        where
+            info_id = #{infoId} and info_type = #{infoType}
+
+            and (un_amount + #{changeAmount}) >= 0 <!-- 不可用金额不可能变为负数 -->
+
+        <!-- 是否判断大于 0  -->
+        <if test="checkEnough" >
+            and ( balance_amount - (un_amount + #{changeAmount}) ) >= 0
+        </if>
+    </update>
+
+    <!-- 变动审核中佣金金额 （判断是否足够） -->
+    <update id="changeAuditProfitAmount">
+        update t_info_account set audit_profit_amount = audit_profit_amount + #{changeAmount}
+        where
+              info_id = #{infoId} and info_type = #{infoType}
+          and (audit_profit_amount + #{changeAmount}) >= 0
+    </update>
+
+
+</mapper>

@@ -1,0 +1,142 @@
+#################################
+# spring boot支持外部application.yml  读取优先级为：
+#   1、file:./config/（当前目录下的config文件夹）
+#   2、file:./（当前目录）
+#   3、classpath:/config/（classpath下的config目录）
+#   4、classpath:/（classpath根目录）
+#   建议： 如果是jar则放置到与jar相同的目录下，  如果解压文件放置到classpath: config目录下。 (需要将文件重命名为 application.yml )
+#
+#   该yml文件只配置与环境相关的参数， 其他配置读取项目下的配置项
+#
+#################################
+server:
+  port: 9218 #设置端口
+  servlet:
+    context-path: / #设置应用的目录.  前缀需要带/, 无需设置后缀, 示例 【 /xxx 】 or 【 / 】
+
+# 数据库的配置项， 自定义配置放置在配置顶层
+db-config:
+  master: #主库配置(必填)
+    # yml填写url连接串， 无需将&符号进行转义
+    url: jdbc:mysql://mysql8:3306/jeepayplus?zeroDateTimeBehavior=convertToNull&useUnicode=true&characterEncoding=utf-8&autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: jeepayplusdbpw123456
+    encrypt-account: false # 连接账号和密码是否已加密。 true：db的账密需配置密文，函数详见 DBProp.main()； false: db账密请填写明文
+    # 连接池配置项
+    initial-size: 5 #初始化时建立物理连接的个数
+    min-idle: 5 #最小连接池数量
+    max-active: 30 #最大连接池数量
+    max-wait: 60000 #获取连接时最大等待时间，单位毫秒
+    # 检测相关
+    test-while-idle: true # 建议配置为true，不影响性能，并且保证安全性。申请连接的时候检测，如果空闲时间大于timeBetweenEvictionRunsMillis，执行validationQuery检测连接是否有效。
+    test-on-borrow: false # 申请连接时执行validationQuery检测连接是否有效，做了这个配置会降低性能。
+    test-on-return: false # 归还连接时执行validationQuery检测连接是否有效，做了这个配置会降低性能。
+    time-between-eviction-runs-millis: 60000 #配置间隔多久才进行一次检测，检测需要关闭的空闲连接，单位是毫秒
+    min-evictable-idle-time-millis: 300000 #连接保持空闲而不被驱逐的最小时间
+    validation-query: SELECT 1 FROM DUAL
+    # 是否缓存preparedStatement
+    pool-prepared-statements: false # 是否缓存preparedStatement，也就是PSCache。PSCache对支持游标的数据库性能提升巨大，比如说oracle。在mysql下建议关闭。
+    max-pool-prepared-statement-per-connection-size: 20 # 要启用PSCache，必须配置大于0，当大于0时，poolPreparedStatements自动触发修改为true。
+    # 配置监控统计拦截的filters，去掉后监控界面sql无法统计 通过connectProperties属性来打开mergeSql功能；慢SQL记录
+    filters: stat,wall
+    connection-properties: druid.stat.mergeSql=true;druid.stat.slowSqlMillis=5000
+
+  slave: #从库配置（可选）， 若没有显式配置则使用master的配置项。 配置参数与master一致。
+
+# spring-boot组件配置
+spring:
+  main:
+    allow-circular-references: true
+  servlet:
+    multipart:
+      enabled: true #是否启用http上传处理
+      max-request-size: 10MB #最大请求文件的大小
+      max-file-size: 10MB #设置单个文件最大长度
+  web:
+    resources:
+      static-locations: classpath:/static #项目静态资源路径 （可直接通过http访问）
+  freemarker:
+    template-loader-path: classpath:/templates  #freemarker模板目录
+    template-encoding: UTF-8
+    suffix: .ftl
+    settings:
+      classic_compatible: true # 如果变量为null,转化为空字符串,比如做比较的时候按照空字符做比较
+      number_format: '#' #数字格式进行原样显示，不加格式化字符例如  100,00
+  cache:
+    type: redis
+  redis:
+    host: redis6
+    port: 6379
+    database: 2    #1库：运营平台  #2库：商户系统 #3库：支付网关 #4库：代理商
+    timeout: 1000
+    password:
+    sys-prefix-key: PKMCH_  # 作用：不同系统的前缀。  a.当连接不同的database时可以为空(物理隔离)； b.当redis集群时因为必须同一个database，所以需通过前缀区分不同系统的业务。
+
+# #activeMQ配置 ( 注意： activeMQ配置项需在spring的下级 )
+  activemq:
+    broker-url: failover:(tcp://activemq5:61616?wireFormat.maxInactivityDuration=0)  #连接地址
+    in-memory: false # Jeepay项目不可使用内存模式， 需要连接多个消费者。
+    user: system # activeMQ默认无需账密认证。 打开认证：activemq.xml添加simpleAuthenticationPlugin标签，账密在credentials.properties文件。
+    password: manager
+    pool:
+      enabled: true
+      max-connections: 10
+      idle-timeout: 30000  # 空闲的连接过期时间，默认为30秒
+#
+#  #rabbitmq配置  ( 注意： rabbitmq配置项需在spring的下级 )
+#  rabbitmq:
+#    addresses: 127.0.0.1:5672
+#    username: guest
+#    password: guest
+#    dynamic: true
+#    virtual-host: /
+
+## rocketmq配置 ( 注意：rocketmq配置项请放置到根目录， 不是spring的二级配置！  )
+#rocketmq:
+#  name-server: 127.0.0.1:9876
+#  producer:
+#    group: JEEPAY-GROUP
+
+## 阿里云rocketmq配置 ( 注意：aliyun-rocketmq配置项请放置到根目录， 不是spring的二级配置！需要阿里云开通rocketMQ产品，创建Group和Topic  )
+#aliyun-rocketmq:
+#  namesrvAddr: xxx
+#  accessKey: xxx
+#  secretKey: xxx
+#  groupIdPrefix: GID_JEEPAY_ # (分组前缀，  具体名称详见AliyunRocketMQFactory.java )
+
+  #日志配置参数。
+  # 当存在logback-spring.xml文件时： 该配置将引进到logback配置，  springboot配置不生效。
+  # 不存在logback-spring.xml 文件时， 使用springboot的配置， 同样可用。
+logging:
+  level:
+    root: info   #主日志级别
+    com.jeequan.jeepay: debug   #该项目日志级别，当需要打印sql时请开启为debug
+  file:
+    path: /home/jeepay/logs  #日志存放地址
+
+#系统业务参数
+isys:
+
+  jwt-secret: ARNXp4MzjOOQqxtv #生成jwt的秘钥。 要求每个系统有单独的秘钥管理机制。
+  db-encrypt-secret: 1234567890123456 #DB SM4 加解密秘钥 (必须16位) [每个系统配置必须相同，否则加解密不一致导致业务异常！]
+  http-message-encrypt-secret: 1234567890123456 #web传输加解密 秘钥 (必须16位) [每个系统配置必须相同，否则加解密不一致导致业务异常！]
+
+  # 支付网关的公钥和私钥（系统级别！）， 请妥善保存，用于回调商户的商户侧的验证， 首次设置好之后不可随意变更！
+  sys-RSA2-private-key: MIIEvwIBADANBgkqhkiG9w0BAQEFAASCBKkwggSlAgEAAoIBAQCLU0lXJu9vcJCwrwFGwT1CqXUSY+JMW2iSRPtgLw6lxjU403hS1VyKxA5uTZokv80Wd+bcxDMrM9DwHeGqhjlWvbB/lqaRliJJRdgLVUedrDY+3YSN75uHBtLmxZbnaUpV6/aWA/a+lkNqHxYCWB1jggFB9DhVg2SgoMGDOYHDNA5ZDl47sKpanW0kfG9lINSV4xgDPmAJxUnhkG/7eVEBDev9EIhc+LIMC7Zj+UYc+s/TK4c31fFTW4dZAp3LVEdct9qXU5qm/fXIXxeo3E0bWyOP3VL4Xmx2S9Host1YzjzXPSi1TJjX7rxQkhmbE/dQJ+ws/VvKPuUpmLEPGsm/AgMBAAECggEBAIONCFq58KoQZw3ssA/WtbkTt+69URc31+0EJTYUOIheNjKJubq8qrx7kgSkUT8RutvUKq+YsZfBPS77h/Ay/EDiqpxN6sjcMVNuFyfcRdqimDWTg21hKEC+OLSdLHcj+4RVYGcVJw2dY9n3sBhWiqlCP12+8tILViA0qYL18YgVYJM3bL2MCXfUnm8/Rn1ut5LuDtU/UuaVz9vuCqNirZJedZx3WEq69ZRt9m44XN934NikbUGxQRlz32WRXDo+ssSTu3174UbDYc8nhqO0jUvuzfjOOMf9NYRJsgqVihxMLvvMaUhEE3w6qZPLMj6KhTiG5QHexBbyLgDxH4TZ4gECgYEAz7vZFMoKYifCi+eFykH/ad8QYYoYLlrU1EN2fpIJqwSHZbpBfB8NM5Ov26xU/aNHGKxtSOrUFva5sWub5f9OlsOAmaUOPuVuaJbsq+e3cNQ41jBcdppGJLNx1p/69zR1rF9TbI9Ambd8sOgX3OZmImA2Ldlk2KvMKRruxwc4uN8CgYEAq7J0u5KTwI3PxENLWQ/6tOBNdbCoyqFM+FdANVHRA4dhhdoJ1x0bpdt3tapPFJTBURSEspNxPl4iT+GdpoF6KwqTsQFmB5TLlfx8wY9SIc+sI/ifZvMA5Dv8vVfYWNig7rGV+vIyJCCNbJ5OMa1xvxTDc7Dx4XPxcJ4sR1ZyqyECgYAe447O8ZADsmfSR9X0EkY5ZurXpiIcWnNFMNbg0TRQ0raTYNO18iQTZEWFA6YLpQjAWXtSmWB6HavU/uxKkeEMt/taXVm17oWxVafRk/4J7/SXnM9S73O4p1opENbPhWRuAiq0fMSdVtRatdg+h5/uQqIrxSSit0D/Z7rTq3Y6vwKBgQCd8AlbJckOHiTZd8GOypkm2xHFydxqkJfZ9YCVy44Fvfnig5/7pcXx+oEStfgKiY+OQt6R2fkYksTjUDmRmZbEkvUqpIuzO5dOf7RO5MR7X6oMaL5QmAXg7KFflrfnelYHW4oIDdQ70UnmeXSaU97HE5V7DXBioCGfI5C9inLuoQKBgQCwJmQ2heyTbG1DIBuqf+GFXLuOp76M/7S9c+5R7yfxyTzAbiKRIPeSF5wlxNXEnGwK7qB9CmctlBdnV7A0qnZVFMXf7AbBDUzOCjiy1RSh04BNPnu0dTIygX2PE5inltrHiZtTgciKwj9MexT97F4mTR76kIMz5SGNZe3PscQr7g==
+  sys-RSA2-public-key: MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAi1NJVybvb3CQsK8BRsE9Qql1EmPiTFtokkT7YC8OpcY1ONN4UtVcisQObk2aJL/NFnfm3MQzKzPQ8B3hqoY5Vr2wf5amkZYiSUXYC1VHnaw2Pt2Eje+bhwbS5sWW52lKVev2lgP2vpZDah8WAlgdY4IBQfQ4VYNkoKDBgzmBwzQOWQ5eO7CqWp1tJHxvZSDUleMYAz5gCcVJ4ZBv+3lRAQ3r/RCIXPiyDAu2Y/lGHPrP0yuHN9XxU1uHWQKdy1RHXLfal1Oapv31yF8XqNxNG1sjj91S+F5sdkvR6LLdWM481z0otUyY1+68UJIZmxP3UCfsLP1byj7lKZixDxrJvwIDAQAB
+
+
+  #是否允许跨域请求 [生产环境建议关闭， 若api与前端项目没有在同一个域名下时，应开启此配置或在nginx统一配置允许跨域]
+  allow-cors: true
+
+  #是否内存缓存配置信息: true表示开启如支付网关地址/商户应用配置/服务商配置等， 开启后需检查MQ的广播模式是否正常； false表示直接查询DB.
+  cache-config: false
+
+  oss:
+    file-root-path: /home/jeepay/upload #存储根路径 ( 无需以‘/’结尾 )
+    file-public-path: ${isys.oss.file-root-path}/public #公共读取块  ( 一般配合root-path参数进行设置，需以‘/’ 开头, 无需以‘/’结尾 )
+    file-private-path: ${isys.oss.file-root-path}/private #私有化本地访问，不允许url方式公共读取 ( 一般配合root-path参数进行设置，需以‘/’ 开头, 无需以‘/’结尾  )
+
+  mq:
+    vender: activeMQ  #  切换MQ厂商， 支持：【 activeMQ  rabbitMQ  rocketMQ  aliYunRocketMQ 】， 需正确配置 【对应的yml参数】 和 【jeepay-components-mq项目下pom.xml中的依赖包】。
+

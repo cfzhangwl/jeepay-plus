@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion> <!-- POM模型版本 -->
+
+  <groupId>com.jeequan</groupId> <!-- 组织名, 类似于包名 -->
+  <artifactId>jeepay</artifactId>  <!-- 项目名称  -->
+  <packaging>pom</packaging> <!-- 项目的最终打包类型/发布形式, 可选[jar, war, pom, maven-plugin]等 -->
+
+  <name>jeepay</name>
+  <version>Final</version> <!-- pom版本号/项目总版本号， 每个子项目引入的版本号必须一致。  最外层的pom.xml版本号保持不变，始终为Final版本。 更新版本请更改isys.version属性  -->
+  <description>Jeepay计全支付系统</description> <!-- 项目描述 -->
+  <url>https://www.jeequan.com</url>
+
+  <!-- 继承：Spring Boot Parent -->
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.3.9</version>
+    <relativePath/> <!-- lookup parent from repository -->
+  </parent>
+
+  <!-- 声明子项目 -->
+  <modules>
+
+  	<module>jeepay-manager</module>	<!-- 运营平台管理端 -->
+  	<module>jeepay-merchant</module>	<!-- 商户平台管理端 -->
+    <module>jeepay-payment</module>	<!-- 支付统一网关 -->
+
+    <module>jeepay-components</module> <!-- 组件包 -->
+
+    <module>jeepay-task-center</module> <!-- 定时任务项目 -->
+
+    <module>jeepay-bill</module> <!-- 对账系统 -->
+
+  </modules>
+
+  <!-- 配置属性声明, 支持自定义参数 -->
+  <properties>
+
+    <isys.version>4.0.0</isys.version> <!-- 指定当前[项目]版本号 -->
+    <projectRootDir>${basedir}</projectRootDir>
+
+    <java.version>17</java.version> <!-- 指定java版本号 -->
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding> <!-- 项目构建输出编码 -->
+
+    <!-- 其他工具包 -->
+    <jeepay.sdk.java.version>pls-1.4.5</jeepay.sdk.java.version>
+    <fastjson.version>1.2.83</fastjson.version> <!-- fastjson -->
+    <mybatis.plus.starter.version>3.5.7</mybatis.plus.starter.version>  <!-- mybatis plus -->
+    <hutool.util.version>5.8.26</hutool.util.version>  <!-- hutool -->
+    <spring.security.version>6.3.7</spring.security.version> <!-- 用于core的scope依赖 -->
+    <jjwt.version>0.9.1</jjwt.version>
+    <binarywang.weixin.java.version>4.7.6.B</binarywang.weixin.java.version>
+    <rocketmq.spring.boot.starter.version>2.2.0</rocketmq.spring.boot.starter.version>
+    <aliyun-openservices-ons-client.version>1.8.8.5.Final</aliyun-openservices-ons-client.version>
+    <easypoi.version>4.4.0</easypoi.version>
+    <slf4j-api.version>2.0.16</slf4j-api.version>
+
+    <mysql.version>8.0.28</mysql.version> <!-- 覆写 spring-boot-dependencies 的依赖版本号 -->
+
+    <xxl.job.core.version>3.0.0</xxl.job.core.version>
+
+    <javax.annotation-api.version>1.3.2</javax.annotation-api.version>
+
+  </properties>
+
+  <!-- 依赖包管理， 按需添加 -->
+  <dependencyManagement>
+    <dependencies>
+
+        <!-- 依赖 [ core ]包。  -->
+        <dependency>
+            <groupId>com.jeequan</groupId>
+            <artifactId>jeepay-components-core</artifactId>
+            <version>${isys.version}</version>
+        </dependency>
+
+        <!-- [ service ]包, 会自动传递依赖[ core ]包。  -->
+        <dependency>
+            <groupId>com.jeequan</groupId>
+            <artifactId>jeepay-components-db</artifactId>
+            <version>${isys.version}</version>
+        </dependency>
+
+        <!-- [ oss ]包  -->
+        <dependency>
+            <groupId>com.jeequan</groupId>
+            <artifactId>jeepay-components-oss</artifactId>
+            <version>${isys.version}</version>
+        </dependency>
+
+        <!-- [ mq ]包  -->
+        <dependency>
+            <groupId>com.jeequan</groupId>
+            <artifactId>jeepay-components-mq</artifactId>
+            <version>${isys.version}</version>
+        </dependency>
+
+        <!-- [ bizcommons ]包  -->
+        <dependency>
+            <groupId>com.jeequan</groupId>
+            <artifactId>jeepay-components-bizcommons</artifactId>
+            <version>${isys.version}</version>
+        </dependency>
+
+        <!-- [ rpc ]包, 会自动传递依赖[ service, core ]包。  -->
+        <dependency>
+            <groupId>com.jeequan</groupId>
+            <artifactId>jeepay-components-3rd</artifactId>
+            <version>${isys.version}</version>
+        </dependency>
+
+        <!-- jeepay sdk 支付工具包 -->
+        <dependency>
+            <groupId>com.jeequan</groupId>
+            <artifactId>jeepay-sdk-java</artifactId>
+            <version>${jeepay.sdk.java.version}</version>
+        </dependency>
+
+        <!-- alibaba FastJSON -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>fastjson</artifactId>
+            <version>${fastjson.version}</version>
+        </dependency>
+
+        <!-- Spring Security -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-core</artifactId>
+            <version>${spring.security.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>javax.annotation</groupId>
+            <artifactId>javax.annotation-api</artifactId>
+            <version>${javax.annotation-api.version}</version> <!-- 仅编译依赖该jar， 运行时存在 -->
+        </dependency>
+
+        <!-- JWT  -->
+        <dependency>
+            <groupId>io.jsonwebtoken</groupId>
+            <artifactId>jjwt</artifactId>
+            <version>${jjwt.version}</version>
+        </dependency>
+
+        <!--wx_pay  https://github.com/wechat-group/WxJava  -->
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-pay</artifactId>
+            <version>${binarywang.weixin.java.version}</version>
+            <!--<scope>system</scope>
+            <systemPath>${projectRootDir}/libs/weixin-java-pay-4.3.7.B.jar</systemPath>-->
+        </dependency>
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-mp</artifactId>
+            <version>${binarywang.weixin.java.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-open</artifactId>
+            <version>${binarywang.weixin.java.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-miniapp</artifactId>
+            <version>${binarywang.weixin.java.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+            <version>${mybatis.plus.starter.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>jakarta.servlet</groupId>
+            <artifactId>jakarta.servlet-api</artifactId>
+            <version>5.0.0</version>
+        </dependency>
+
+        <!-- 生成二维码依赖 -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+            <version>3.1.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+            <version>3.1.0</version>
+        </dependency>
+
+        <!-- SLF4J API -->
+        <!--<dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j-api.version}</version>
+        </dependency>-->
+
+        <!-- https://mvnrepository.com/artifact/com.alipay.sdk/alipay-sdk-java -->
+        <dependency>
+            <groupId>com.alipay.sdk</groupId>
+            <artifactId>alipay-sdk-java</artifactId>
+            <version>4.38.61.ALL</version>
+        </dependency>
+
+        <!-- 阿里云oss组件  -->
+        <dependency>
+            <groupId>com.aliyun.oss</groupId>
+            <artifactId>aliyun-sdk-oss</artifactId>
+            <version>3.13.0</version>
+        </dependency>
+
+        <!-- 添加对rocketMQ的支持 -->
+        <dependency>
+            <groupId>org.apache.rocketmq</groupId>
+            <artifactId>rocketmq-spring-boot-starter</artifactId>
+            <version>${rocketmq.spring.boot.starter.version}</version>
+        </dependency>
+
+        <!-- 添加对AliyunRocketMQ的支持 -->
+        <dependency>
+            <groupId>com.aliyun.openservices</groupId>
+            <artifactId>ons-client</artifactId>
+            <version>${aliyun-openservices-ons-client.version}</version>
+        </dependency>
+
+        <!--阿里云短信依赖-->
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>aliyun-java-sdk-core</artifactId>
+            <version>4.5.25</version>
+        </dependency>
+
+        <!-- 阿里大于  -->
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>aliyun-java-sdk-dysmsapi</artifactId>
+            <version>2.1.0</version>
+        </dependency>
+
+        <!--easypoi-->
+        <dependency>
+            <groupId>cn.afterturn</groupId>
+            <artifactId>easypoi-base</artifactId>
+            <version>${easypoi.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.google.guava</groupId>
+                    <artifactId>guava</artifactId> <!-- 移除 guava 旧版本(16.0.1), 其他jar有高版本依赖。  -->
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>cn.afterturn</groupId>
+            <artifactId>easypoi-web</artifactId>
+            <version>${easypoi.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.afterturn</groupId>
+            <artifactId>easypoi-annotation</artifactId>
+            <version>${easypoi.version}</version>
+        </dependency>
+
+
+        <!-- system 本地依赖jar ,如需使用需在项目中按systemPath目录进行添加。  -->
+
+        <!-- 杉德的河马付依赖包 -->
+        <dependency>
+            <groupId>cn.com.sand</groupId>
+            <artifactId>sandpay-hmpay-sdk</artifactId>
+            <version>2.4.1</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/hmpay-sdk-2.4.1.jar</systemPath>
+        </dependency>
+
+        <!--   银盛支付sdk     -->
+        <dependency>
+            <groupId>cfca.sadk</groupId>
+            <artifactId>cfca-sadk</artifactId>
+            <version>3.6</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/yspay-sadk-3.6.2.1.jar</systemPath>
+        </dependency>
+
+        <!--   银盛支付sdk     -->
+        <dependency>
+            <groupId>cfca.logback</groupId>
+            <artifactId>cfca-logback</artifactId>
+            <version>4.1</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/yspay-cfca-jdk1.6-4.1.1.0.jar</systemPath>
+        </dependency>
+
+        <!--   银盛支付sdk     -->
+        <dependency>
+            <groupId>hikefa.core</groupId>
+            <artifactId>yspay-hikefa</artifactId>
+            <version>3.0</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/yspay-hikefa-3.0.jar</systemPath>
+        </dependency>
+
+        <!--   建行龙支付sdk     -->
+        <dependency>
+            <groupId>ccbpay.netpay</groupId>
+            <artifactId>ccbpay-netpay</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/ccbpay/netpay.jar</systemPath>
+        </dependency>
+
+        <!-- 支付宝云支付sdk start -->
+        <dependency>
+            <groupId>com.alipay.ecoapi</groupId>
+            <artifactId>ecoapi-client-sdk</artifactId>
+            <version>2.2.2</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/cloudpay/ecoapi-client-2.2.2.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>com.alipay.cloudpay</groupId>
+            <artifactId>cloudpay-sdk</artifactId>
+            <version>1.1.221215A3JER48LNGnjmYN2S9mC9B</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/cloudpay/cloudpay_210622imHV9939rLzBVaEvsQ5AhM-1.1.221215A3JER48LNGnjmYN2S9mC9B.jar</systemPath>
+        </dependency>
+        <!-- 支付宝云支付sdk end -->
+
+        <!--   交行支付SDK     -->
+        <dependency>
+            <groupId>com.bocom.api</groupId>
+            <artifactId>bocom-openapi-sdk</artifactId>
+            <version>2.0</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/bocom-openapi-sdk-2.0-0916.jar</systemPath>
+        </dependency>
+
+        <!--   工行支付SDK     -->
+        <dependency>
+            <groupId>com.icbc</groupId>
+            <artifactId>icbc-api-sdk-cop</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/icbcpay/icbc-api-sdk-cop.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>com.icbc.api</groupId>
+            <artifactId>icbc-api-sdk-cop-io</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/icbcpay/icbc-api-sdk-cop-io.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>cn.com.infosec</groupId>
+            <artifactId>icbc-ca</artifactId>
+            <version>1.0</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/icbcpay/icbc-ca.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>com.icbc</groupId>
+            <artifactId>hsm-software-share</artifactId>
+            <version>1.0.5</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/icbcpay/hsm-software-share-1.0.5.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>com.clj</groupId>
+            <artifactId>leshuapay-sdk</artifactId>
+            <version>1.0.0</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/leshuapay/leshuapay-sdk-1.0.0.jar</systemPath>
+        </dependency>
+
+        <!--   首信易支付SDK     -->
+        <dependency>
+            <groupId>com.upay.sdk</groupId>
+            <artifactId>upay-sdk-core</artifactId>
+            <version>2.0.8</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/sxypay/upay-sdk-core-2.0.8.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>com.upay.sdk</groupId>
+            <artifactId>upay-sdk-international</artifactId>
+            <version>2.0.0</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/sxypay/upay-sdk-international-2.0.0.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>com.upay.sdk</groupId>
+            <artifactId>upay-sdk-sm</artifactId>
+            <version>2.0.8</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/sxypay/upay-sdk-sm-2.0.0.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.apache</groupId>
+            <artifactId>commons-configuration</artifactId>
+            <version>1.10</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/sxypay/commons-configuration-1.10.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>org.apache</groupId>
+            <artifactId>commons-lang</artifactId>
+            <version>2.6</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/sxypay/commons-lang-2.6.jar</systemPath>
+        </dependency>
+
+        <!-- 嘉联支付 -->
+        <dependency>
+            <groupId>com.jlpay</groupId>
+            <artifactId>open-jlpay-sdk-java</artifactId>
+            <version>1.0.5</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/jlpay/open-jlpay-sdk-java-1.0.5.jar</systemPath>
+        </dependency>
+
+        <!-- 易宝支付 -->
+        <dependency>
+            <groupId>com.yeepay</groupId>
+            <artifactId>yop-java-sdk-shade</artifactId>
+            <version>4.4.15</version>
+            <scope>system</scope>
+            <systemPath>${projectRootDir}/libs/yeepay/yop-java-sdk-biz-4.4.15-shade.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>joda-time</groupId>
+            <artifactId>joda-time</artifactId>
+            <version>2.10.10</version> <!-- 请使用最新的稳定版本 -->
+        </dependency>
+
+        <!-- 全局统一使用这个版本 -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.17.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+            <version>2.17.3</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+            <version>2.17.3</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp</artifactId>
+            <version>4.12.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.squareup.okio</groupId>
+            <artifactId>okio</artifactId>
+            <version>3.6.0</version>
+        </dependency>
+
+        <!-- xxl-job-core -->
+        <dependency>
+            <groupId>com.xuxueli</groupId>
+            <artifactId>xxl-job-core</artifactId>
+            <version>${xxl.job.core.version}</version>
+        </dependency>
+
+    </dependencies>
+
+  </dependencyManagement>
+
+  <!-- 所有项目 项目依赖声明 -->
+  <dependencies>
+
+      <dependency>
+          <groupId>org.projectlombok</groupId>
+          <artifactId>lombok</artifactId>
+          <optional>true</optional>
+          <scope>provided</scope> <!-- 编译阶段生效，不需要打入包中 -->
+      </dependency>
+
+      <!-- https://mvnrepository.com/artifact/cn.hutool/hutool-all -->
+      <dependency>
+          <groupId>cn.hutool</groupId>
+          <artifactId>hutool-all</artifactId>
+          <version>${hutool.util.version}</version>
+      </dependency>
+
+      <!-- 人机交互验证码 -->
+      <dependency>
+          <groupId>com.anji-plus</groupId>
+          <artifactId>captcha</artifactId>
+          <version>1.3.0</version>
+      </dependency>
+
+  </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <!--引入插件-->
+            </plugins>
+        </pluginManagement>
+    </build>
+
+
+</project>

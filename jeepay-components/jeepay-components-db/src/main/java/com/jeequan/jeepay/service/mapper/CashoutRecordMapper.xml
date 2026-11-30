@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.CashoutRecordMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.CashoutRecord">
+        <id column="rid" property="rid" />
+        <result column="info_id" property="infoId" />
+        <result column="info_type" property="infoType" />
+        <result column="info_name" property="infoName" />
+        <result column="apply_amount" property="applyAmount" />
+        <result column="sett_fee_amount" property="settFeeAmount" />
+        <result column="sett_fee_rule" property="settFeeRule" />
+        <result column="sett_amount" property="settAmount" />
+        <result column="sett_account_type" property="settAccountType" />
+        <result column="sett_account_no" property="settAccountNo" />
+        <result column="sett_account_name" property="settAccountName" />
+        <result column="sett_account_bank" property="settAccountBank" />
+        <result column="sett_account_sub_bank" property="settAccountSubBank" />
+        <result column="sett_account_telphone" property="settAccountTelphone" />
+        <result column="contact_name" property="contactName" />
+        <result column="apply_remark" property="applyRemark" />
+        <result column="sett_info" property="settInfo" />
+        <result column="state" property="state" />
+        <result column="sett_cert_img" property="settCertImg" />
+        <result column="transfer_cert_img" property="transferCertImg" />
+        <result column="sett_type" property="settType" />
+        <result column="transfer_mch_app_id" property="transferMchAppId" />
+        <result column="transfer_order_id" property="transferOrderId" />
+        <result column="transfer_if_code" property="transferIfCode" />
+        <result column="transfer_platform_mchfee_amount" property="transferPlatformMchfeeAmount" />
+        <result column="transfer_platform_cost_amount" property="transferPlatformCostAmount" />
+        <result column="audit_time" property="auditTime" />
+        <result column="audit_remark" property="auditRemark" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+
+    <select id="countByCashout" resultType="java.util.Map" parameterType="java.util.Map">
+
+        SELECT IFNULL(SUM(apply_amount), 0) AS applyAmount,
+               IFNULL(SUM(sett_fee_amount), 0) AS settFeeAmount,
+               IFNULL(SUM(sett_amount), 0) AS settAmount
+        FROM t_cashout_record
+        where 1=1
+
+        <if test="ew != null and ew.sqlSegment != null and ew.sqlSegment != '' ">
+            and ${ew.sqlSegment} <!-- mp条件构造器 -->
+        </if>
+
+    </select>
+
+</mapper>

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.SysUserTeamMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.SysUserTeam">
+        <id column="team_id" property="teamId" />
+        <result column="team_name" property="teamName" />
+        <result column="team_no" property="teamNo" />
+        <result column="stat_range_type" property="statRangeType" />
+        <result column="sys_type" property="sysType" />
+        <result column="belong_info_id" property="belongInfoId" />
+        <result column="remark" property="remark" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <!-- 团队总数 -->
+    <select id="selectUserCount" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT COUNT(1) as count from t_sys_user_team t
+        <where>
+            1 = 1
+            <if test="sysType != null">and t.sys_type = #{sysType}</if>
+            <if test="belongInfoId != null">and t.belong_info_id = #{belongInfoId}</if>
+            <if test="teamName != null">and t.team_name = #{teamName}</if>
+            <if test="teamNo != null">and t.team_no = #{teamNo}</if>
+        </where>
+    </select>
+
+    <sql id="tmiQueryCondition" >
+        <if test="createdStart != null">and tmi.created_at &gt;= #{createdStart}</if>
+        <if test="createdEnd != null">and tmi.created_at &lt;= #{createdEnd}</if>
+    </sql>
+
+    <sql id="poQueryCondition" >
+        <if test="createdStart != null">and po.created_at &gt;= #{createdStart}</if>
+        <if test="createdEnd != null">and po.created_at &lt;= #{createdEnd}</if>
+    </sql>
+
+    <!-- 团队列表 -->
+    <select id="selectUserPage" resultType="com.alibaba.fastjson.JSONObject" parameterType="java.util.Map" >
+        select sys_user_id as sysUserId, avatar_url as avatarUrl, realname, telphone, is_team_leader as isTeamLeader, team_id as teamId,
+               user_type as userType, created_at as createAt, state,
+
+       (select count(1) from t_mch_info tmi where tmi.created_uid = su.sys_user_id <include refid="tmiQueryCondition"/>) as mchCount,
+
+        (select count(1) from t_pay_order po WHERE po.ep_user_id = su.sys_user_id <include refid="poQueryCondition"/>) as orderCount,
+
+        (select sum(amount) from t_pay_order po WHERE po.ep_user_id = su.sys_user_id <include refid="poQueryCondition"/>) as orderAmount
+
+        from t_sys_user su
+
+        where su.team_id in
+              <foreach item="item" index="index" collection="teamIdList" open="(" separator="," close=")">
+                  #{item}
+              </foreach>
+    </select>
+
+    <!--<select id="selectUserPage" resultType="com.alibaba.fastjson.JSONObject" parameterType="java.util.Map" >
+        SELECT t.team_id as teamId, t.team_name as teamName, t.team_no as teamNo, t.stat_range_type as statRangeType, t.created_at as createdAt,
+                u.sys_user_id as sysUserId, u.login_username as loginUsername, u.realname, u.telphone,
+                u.sex, u.avatar_url as avatarUrl, u.user_no as userNo, u.user_type as userType,
+                u.team_id as teamId, u.is_team_leader as isTeamLeader, u.state FROM t_sys_user_team t
+        LEFT JOIN
+        (SELECT su.* FROM t_sys_user su) as u
+        ON t.team_id = u.team_id
+        <where>
+            1 = 1
+            <if test="sysType != null">and t.sys_type = #{sysType}</if>
+            <if test="belongInfoId != null">and t.belong_info_id = #{belongInfoId}</if>
+            <if test="teamName != null">and t.team_name like CONCAT('%',#{teamName},'%')</if>
+            <if test="teamNo != null">and t.team_no = #{teamNo}</if>
+            <if test="sysUserId != null">and u.sys_user_id = #{sysUserId}</if>
+            <if test="telphone != null">and u.telphone like CONCAT('%',#{telphone},'%')</if>
+        </where>
+        ORDER BY t.created_at DESC
+        <if test="limit != null" >
+            <if test="offset != null" >
+                limit ${offset}, ${limit}
+            </if>
+            <if test="offset == null" >
+                limit ${limit}
+            </if>
+        </if>
+    </select>-->
+
+
+</mapper>

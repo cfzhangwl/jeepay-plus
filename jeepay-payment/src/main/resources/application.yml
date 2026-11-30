@@ -1,0 +1,14 @@
+server:
+  port: 9216 #设置端口
+
+spring:
+  redis:
+    database: 3    #1库：运营平台  #2库：商户系统 #3库：支付网关 #4库：代理商
+    sys-prefix-key: PKPAY_  # 作用：不同系统的前缀。  a.当连接不同的database时可以为空(物理隔离)； b.当redis集群时因为必须同一个database，所以需通过前缀区分不同系统的业务。
+
+xxl-job:
+  executor:
+    port: 9316 # 执行器端口号 [选填]：小于等于0则自动获取；默认端口为9999，单机部署多个执行器时，注意要配置不同执行器端口；
+    appname: jeepay-plus-executor # 执行器AppName [选填]：执行器心跳注册分组依据；为空则关闭自动注册
+
+

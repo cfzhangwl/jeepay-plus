@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.SysUserConfigMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.SysUserConfig">
+        <id column="sys_user_id" property="sysUserId" />
+        <result column="config_key" property="configKey" />
+        <result column="config_val" property="configVal" />
+        <result column="group_key" property="groupKey" />
+        <result column="sys_type" property="sysType" />
+        <result column="belong_info_id" property="belongInfoId" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

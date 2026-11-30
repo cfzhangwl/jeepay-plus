@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.MchApplymentMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.MchApplyment">
+        <id column="apply_id" property="applyId" />
+        <result column="channel_apply_no" property="channelApplyNo" />
+        <result column="channel_diy_mch_no" property="channelDiyMchNo" />
+        <result column="mch_no" property="mchNo" />
+        <result column="isv_no" property="isvNo" />
+        <result column="agent_no" property="agentNo" />
+        <result column="top_agent_no" property="topAgentNo" />
+        <result column="if_code" property="ifCode" />
+        <result column="if_name" property="ifName" />
+        <result column="mch_full_name" property="mchFullName" />
+        <result column="mch_short_name" property="mchShortName" />
+        <result column="merchant_type" property="merchantType" />
+        <result column="contact_name" property="contactName" />
+        <result column="contact_phone" property="contactPhone" typeHandler="com.jeequan.jeepay.db.typehandler.EncryptTypeHandler" />
+        <result column="area_code" property="areaCode" />
+        <result column="area_info" property="areaInfo" />
+        <result column="address" property="address" />
+        <result column="apply_detail_info" property="applyDetailInfo" typeHandler="com.jeequan.jeepay.db.typehandler.EncryptTypeHandler" />
+        <result column="state" property="state" />
+        <result column="succ_res_parameter" property="succResParameter" />
+        <result column="channel_var1" property="channelVar1" />
+        <result column="channel_var2" property="channelVar2" />
+        <result column="store_succ_res_parameter" property="storeSuccResParameter" />
+        <result column="apply_error_info" property="applyErrorInfo" />
+        <result column="ep_user_id" property="epUserId" />
+        <result column="apply_page_type" property="applyPageType" />
+        <result column="auto_config_mch_app_id" property="autoConfigMchAppId" />
+        <result column="auto_config_result_info" property="autoConfigResultInfo" />
+        <result column="created_uid" property="createdUid" />
+        <result column="created_by" property="createdBy" />
+        <result column="last_apply_at" property="lastApplyAt" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

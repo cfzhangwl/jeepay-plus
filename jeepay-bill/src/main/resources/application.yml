@@ -1,0 +1,7 @@
+server:
+  port: 9220 #设置端口
+
+xxl-job:
+  executor:
+    port: 9320 # 执行器端口号 [选填]：小于等于0则自动获取；默认端口为9999，单机部署多个执行器时，注意要配置不同执行器端口；
+    appname: jeepay-plus-bill-executor # 执行器AppName：执行器心跳注册分组依据；为空则关闭自动注册

@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion> <!-- POM模型版本 -->
+
+    <groupId>com.jeequan</groupId> <!-- 组织名, 类似于包名 -->
+    <artifactId>jeepay-components-3rd</artifactId>  <!-- 项目名称 -->
+    <packaging>jar</packaging> <!-- 项目的最终打包类型/发布形式, 可选[jar, war, pom, maven-plugin]等 -->
+    <version>${isys.version}</version> <!-- 项目当前版本号 -->
+    <description>Jeepay计全支付系统 [三方调用接口]</description> <!-- 项目描述 -->
+    <url>https://www.jeequan.com</url>
+
+    <parent>
+        <groupId>com.jeequan</groupId>
+        <artifactId>jeepay-components</artifactId>
+        <version>Final</version>
+    </parent>
+
+    <!-- 项目属性 -->
+    <properties>
+        <projectRootDir>${basedir}/../../</projectRootDir>
+    </properties>
+
+    <!-- 项目依赖声明 -->
+    <dependencies>
+
+        <!-- 依赖[ service ]包  (仅查询参数配置即可， 业务的处理不应该在该层进行 )  -->
+        <dependency>
+            <groupId>com.jeequan</groupId>
+            <artifactId>jeepay-components-db</artifactId>
+        </dependency>
+
+        <!-- 依赖[ oss ]包  -->
+        <dependency>
+            <groupId>com.jeequan</groupId>
+            <artifactId>jeepay-components-oss</artifactId>
+        </dependency>
+
+
+        <!-- 依赖 sping-boot-web -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- 可选依赖 [spring-redis]  -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <!-- hibernate.validator插件 -->
+        <dependency>
+            <groupId>org.hibernate.validator</groupId>
+            <artifactId>hibernate-validator</artifactId>
+        </dependency>
+
+        <!--wx_pay  https://github.com/wechat-group/WxJava  -->
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-pay</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk15on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk18on</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-mp</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk15on</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-miniapp</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk15on</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk18on</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- adapay -->
+        <!-- https://mvnrepository.com/artifact/com.huifu.adapay.core/adapay-core-sdk -->
+        <dependency>
+            <groupId>com.huifu.adapay.core</groupId>
+            <artifactId>adapay-core-sdk</artifactId>
+            <version>1.2.10</version>
+        </dependency>
+
+        <!-- https://mvnrepository.com/artifact/com.huifu.adapay/adapay-java-sdk -->
+        <dependency>
+            <groupId>com.huifu.adapay</groupId>
+            <artifactId>adapay-java-sdk</artifactId>
+            <version>1.2.10</version>
+        </dependency>
+
+        <!-- paypal 支付 -->
+        <dependency>
+            <groupId>com.paypal.sdk</groupId>
+            <artifactId>checkout-sdk</artifactId>
+            <version>1.0.5</version>
+        </dependency>
+
+        <!-- 生成二维码工具包 zxing -->
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.google.zxing</groupId>
+            <artifactId>javase</artifactId>
+        </dependency>
+
+        <!-- https://mvnrepository.com/artifact/com.alipay.sdk/alipay-sdk-java -->
+        <dependency>
+            <groupId>com.alipay.sdk</groupId>
+            <artifactId>alipay-sdk-java</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.bouncycastle</groupId>
+                    <artifactId>bcprov-jdk15on</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- mqtt  智谷物联使用mqtt连接  -->
+        <dependency>
+            <groupId>org.eclipse.paho</groupId>
+            <artifactId>org.eclipse.paho.client.mqttv3</artifactId>
+            <version>1.2.2</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>iot20180120</artifactId>
+            <version>3.0.6</version>
+        </dependency>
+
+        <!--  阿里云OCR -->
+        <dependency>
+            <groupId>com.aliyun</groupId>
+            <artifactId>ocr_api20210707</artifactId>
+            <version>1.1.1</version>
+        </dependency>
+
+        <!--  腾讯云OCR   -->
+        <dependency>
+            <groupId>com.tencentcloudapi</groupId>
+            <artifactId>tencentcloud-sdk-java</artifactId>
+            <version>3.1.322</version>
+        </dependency>
+
+        <!--  个推  消息推送   -->
+        <dependency>
+            <groupId>com.getui.push</groupId>
+            <artifactId>restful-sdk</artifactId>
+            <version>1.0.0.4</version>
+        </dependency>
+
+        <!-- 杉德的河马付依赖包 -->
+        <dependency>
+            <groupId>cn.com.sand</groupId>
+            <artifactId>sandpay-hmpay-sdk</artifactId>
+        </dependency>
+
+        <!-- 富友FTP SFTP依赖包 -->
+        <dependency>
+            <groupId>commons-net</groupId>
+            <artifactId>commons-net</artifactId>
+            <version>3.6</version>
+        </dependency>
+        <dependency>
+            <groupId>com.jcraft</groupId>
+            <artifactId>jsch</artifactId>
+            <version>0.1.54</version>
+        </dependency>
+
+        <!-- 银盛支付sdk -->
+        <dependency>
+            <groupId>cfca.sadk</groupId>
+            <artifactId>cfca-sadk</artifactId>
+        </dependency>
+        <!-- 银盛支付sdk -->
+        <dependency>
+            <groupId>cfca.logback</groupId>
+            <artifactId>cfca-logback</artifactId>
+        </dependency>
+        <!-- 银盛支付sdk -->
+        <dependency>
+            <groupId>hikefa.core</groupId>
+            <artifactId>yspay-hikefa</artifactId>
+        </dependency>
+
+        <!-- 国密算法 BC库依赖 -->
+<!--        <dependency>-->
+<!--            <groupId>org.bouncycastle</groupId>-->
+<!--            <artifactId>bcprov-jdk15to18</artifactId>-->
+<!--            &lt;!&ndash;  部分渠道sdk引用有所差异   &ndash;&gt;-->
+<!--            <version>1.64</version>-->
+<!--        </dependency>-->
+
+        <!-- 首信易支付依赖 bctls-jdk15on  但是和bcprov-jdk15to18 冲突。 使用首信易请放开bctls-jdk15on -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bctls-jdk15on</artifactId>
+            <version>1.69</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.payermax</groupId>
+            <artifactId>payermax-server-sdk</artifactId>
+            <version>1.0.3</version>
+        </dependency>
+
+        <!-- 建行龙支付SDK -->
+        <dependency>
+            <groupId>ccbpay.netpay</groupId>
+            <artifactId>ccbpay-netpay</artifactId>
+        </dependency>
+
+        <!-- 支付宝云支付sdk start -->
+        <dependency>
+            <groupId>com.alipay.ecoapi</groupId>
+            <artifactId>ecoapi-client-sdk</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alipay.cloudpay</groupId>
+            <artifactId>cloudpay-sdk</artifactId>
+        </dependency>
+        <!-- 支付宝云支付sdk end -->
+
+        <!-- 交行支付SDK -->
+        <dependency>
+            <groupId>com.bocom.api</groupId>
+            <artifactId>bocom-openapi-sdk</artifactId>
+        </dependency>
+
+        <!-- 工行支付SDK -->
+        <dependency>
+            <groupId>com.icbc</groupId>
+            <artifactId>icbc-api-sdk-cop</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.icbc.api</groupId>
+            <artifactId>icbc-api-sdk-cop-io</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>cn.com.infosec</groupId>
+            <artifactId>icbc-ca</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.icbc</groupId>
+            <artifactId>hsm-software-share</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.clj</groupId>
+            <artifactId>leshuapay-sdk</artifactId>
+        </dependency>
+
+        <!--   首信易支付     -->
+        <dependency>
+            <groupId>com.upay.sdk</groupId>
+            <artifactId>upay-sdk-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.upay.sdk</groupId>
+            <artifactId>upay-sdk-international</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.upay.sdk</groupId>
+            <artifactId>upay-sdk-sm</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache</groupId>
+            <artifactId>commons-configuration</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.apache</groupId>
+            <artifactId>commons-lang</artifactId>
+        </dependency>
+
+        <!-- 嘉联支付 -->
+        <dependency>
+            <groupId>com.jlpay</groupId>
+            <artifactId>open-jlpay-sdk-java</artifactId>
+        </dependency>
+
+        <!-- 易宝支付 -->
+        <dependency>
+            <groupId>com.yeepay</groupId>
+            <artifactId>yop-java-sdk-shade</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>joda-time</groupId>
+            <artifactId>joda-time</artifactId>
+        </dependency>
+    </dependencies>
+
+
+    <build>
+        <finalName>${project.artifactId}</finalName>
+    </build>
+
+
+</project>

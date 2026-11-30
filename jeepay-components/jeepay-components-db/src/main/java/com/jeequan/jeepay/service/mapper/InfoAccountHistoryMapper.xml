@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.InfoAccountHistoryMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.InfoAccountHistory">
+        <id column="hid" property="hid" />
+        <result column="info_id" property="infoId" />
+        <result column="info_type" property="infoType" />
+        <result column="info_name" property="infoName" />
+        <result column="op_account_type" property="opAccountType" />
+        <result column="op_before_amount" property="opBeforeAmount" />
+        <result column="op_amount" property="opAmount" />
+        <result column="op_after_amount" property="opAfterAmount" />
+        <result column="biz_type" property="bizType" />
+        <result column="rela_biz_order_type" property="relaBizOrderType" />
+        <result column="rela_biz_order_id" property="relaBizOrderId" />
+        <result column="sett_id" property="settId" />
+        <result column="remark" property="remark" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

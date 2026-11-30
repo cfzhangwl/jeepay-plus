@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.CheckDiffMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.CheckDiff">
+        <id column="id" property="id" />
+        <result column="batch_no" property="batchNo" />
+        <result column="if_code" property="ifCode" />
+        <result column="channel_mch_no" property="channelMchNo" />
+        <result column="bill_date" property="billDate" />
+        <result column="bill_type" property="billType" />
+        <result column="order_id" property="orderId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="mch_name" property="mchName" />
+        <result column="mch_app_id" property="mchAppId" />
+        <result column="mch_order_no" property="mchOrderNo" />
+        <result column="amount" property="amount" />
+        <result column="fee_amount" property="feeAmount" />
+        <result column="refund_amount" property="refundAmount" />
+        <result column="order_state" property="orderState" />
+        <result column="order_success_at" property="orderSuccessAt" />
+        <result column="order_create_at" property="orderCreateAt" />
+        <result column="channel_order_no" property="channelOrderNo" />
+        <result column="channel_state" property="channelState" />
+        <result column="channel_amount" property="channelAmount" />
+        <result column="channel_refund_amount" property="channelRefundAmount" />
+        <result column="channel_fee_amount" property="channelFeeAmount" />
+        <result column="channel_success_at" property="channelSuccessAt" />
+        <result column="diff_type" property="diffType" />
+        <result column="handle_state" property="handleState" />
+        <result column="handle_remark" property="handleRemark" />
+        <result column="handle_uid" property="handleUid" />
+        <result column="handle_by" property="handleBy" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.SysClientVersionMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.SysClientVersion">
+        <id column="version_id" property="versionId" />
+        <result column="version_name" property="versionName" />
+        <result column="version_serial_number" property="versionSerialNumber" />
+        <result column="version_desc" property="versionDesc" />
+        <result column="force_update" property="forceUpdate" />
+        <result column="download_url" property="downloadUrl" />
+        <result column="file_size" property="fileSize" />
+        <result column="client_type" property="clientType" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

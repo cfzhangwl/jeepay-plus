@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.StatsPayWayMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.StatsPayWay">
+        <id column="id" property="id" />
+        <result column="stats_date" property="statsDate" />
+        <result column="way_code" property="wayCode" />
+        <result column="way_code_type" property="wayCodeType" />
+        <result column="store_id" property="storeId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="agent_no" property="agentNo" />
+        <result column="isv_no" property="isvNo" />
+        <result column="total_count" property="totalCount" />
+        <result column="total_amount" property="totalAmount" />
+        <result column="success_count" property="successCount" />
+        <result column="success_amount" property="successAmount" />
+        <result column="fee" property="fee" />
+        <result column="real_amount" property="realAmount" />
+        <result column="refund_count" property="refundCount" />
+        <result column="refund_amount" property="refundAmount" />
+        <result column="success_rate" property="successRate" />
+        <result column="state" property="state" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <sql id="baseParams">
+        <if test="param.beginDate != null"> AND created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND created_at &lt;= #{param.endDate} </if>
+        <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+    </sql>
+
+    <!-- 支付方式统计 -->
+    <select id="selectPayWayStats" parameterType="java.util.Map" resultMap="BaseResultMap">
+        SELECT total.way_code, total.way_code_type AS way_code_type, total.store_id, total.mch_no, ms.agent_no, ms.isv_no,
+            IFNULL(total.count, 0) AS total_count, IFNULL(total.amount, 0) AS total_amount,
+            IFNULL(success.count, 0) AS success_count, IFNULL(success.amount, 0) AS success_amount,
+            IFNULL(success.fee, 0) AS fee, IFNULL((IFNULL(success.amount, 0) - IFNULL(success.fee, 0)), 0) AS real_amount,
+            IFNULL(refund.count, 0) AS refund_count, IFNULL(refund.amount, 0) AS refund_amount,
+            IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS success_rate
+
+        FROM
+         (SELECT way_code, way_code_type, store_id, mch_no, IFNULL(COUNT(1), 0) AS count, IFNULL(SUM(amount), 0) AS amount FROM t_pay_order
+           WHERE 1=1
+          <include refid="baseParams"/>
+          GROUP BY way_code, store_id) AS total
+
+        LEFT JOIN (SELECT tpo.way_code, tpo.store_id, tpo.mch_no, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_order_fee_amount) AS fee FROM t_pay_order tpo
+            WHERE state IN (2,4,5)
+            <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+            <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+            <if test="param.mchNo != null"> AND tpo.mch_no = #{param.mchNo} </if>
+        GROUP BY tpo.way_code, tpo.store_id) AS success ON total.way_code = success.way_code AND total.store_id = success.store_id
+
+        LEFT JOIN
+          (SELECT way_code, store_id, mch_no, IFNULL(COUNT(1), 0) AS count, IFNULL(SUM(refund_amount), 0) AS amount FROM t_refund_order
+           WHERE state = 2
+          <include refid="baseParams"/>
+          GROUP BY way_code, store_id) AS refund ON total.way_code = refund.way_code AND total.store_id = refund.store_id
+
+        LEFT JOIN t_mch_store ms ON ms.store_id = total.store_id
+
+        GROUP BY total.way_code, total.store_id
+    </select>
+
+    <!-- 首页  支付方式统计 -->
+    <select id="payTypeCount" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT way_code_type as wayType, IFNULL(SUM(success_amount), 0) AS typeAmount, IFNULL(SUM(success_count), 0) AS typeCount FROM t_stats_pay_way
+        WHERE state = 1
+        <include refid="storeIdList"/>
+        <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+        <if test="param.agentNo != null"> AND agent_no = #{param.agentNo} </if>
+        <if test="param.agentSubList != null"> AND agent_no in
+            <foreach item="item" index="index" collection="param.agentSubList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="param.createTimeStart != null"> AND stats_date &gt;= #{param.createTimeStart} </if>
+        <if test="param.createTimeEnd != null"> AND stats_date &lt;= #{param.createTimeEnd} </if>
+        <if test="param.epuserUid != null"> AND mch_no in (select innmch.mch_no from t_mch_info innmch where innmch.created_uid = #{param.epuserUid}) </if>
+        GROUP BY way_code_type
+    </select>
+
+    <sql id="storeIdList">
+        <if test="param.storeIdList != null">
+            AND store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </sql>
+
+    <!-- 支付方式今日数据统计总数 -->
+    <select id="selectTodayTradeStatsCount" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM t_pay_way pw WHERE pw.product_type = 'PAY' <include refid="payWaySelectParams"/>;
+    </select>
+
+    <!-- 支付方式今日数据查询 -->
+    <select id="selectTodayTradeStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT pw.way_code AS wayCode, pw.way_name AS wayName, pw.created_at as createdAt,
+        IFNULL(total.count, 0) AS allCount, IFNULL(success.amount, 0) AS allAmount, IFNULL(success.fee, 0) AS fee,
+        IFNULL(success.count, 0) AS payCount, (IFNULL(success.amount, 0) - IFNULL(success.fee, 0)) AS payAmount,
+        IFNULL(refund.count, 0) AS refundCount, IFNULL(refund.amount, 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS round
+
+        FROM t_pay_way pw
+
+        LEFT JOIN (SELECT way_code, COUNT(1) AS count FROM t_pay_order
+        WHERE 1=1
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY way_code) AS total ON pw.way_code = total.way_code
+
+        LEFT JOIN (SELECT tpo.way_code, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_order_fee_amount) AS fee FROM t_pay_order tpo
+        WHERE state IN (2,4,5)
+        <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+        <if test="param.mchNo != null"> AND tpo.mch_no = #{param.mchNo} </if>
+        <if test="param.storeIdList != null">
+            AND tpo.store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        GROUP BY tpo.way_code) AS success ON pw.way_code = success.way_code
+
+        LEFT JOIN (SELECT way_code, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order
+        WHERE state = 2
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY way_code) AS refund ON pw.way_code = refund.way_code
+
+        WHERE pw.product_type = 'PAY'
+        <include refid="payWaySelectParams"/>
+        GROUP BY pw.way_code
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 支付方式非今日统计列表 -->
+    <select id="selectStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT pw.way_code AS wayCode, pw.way_name AS wayName, pw.created_at as createdAt,
+        IFNULL(sp.allAmount, 0) AS allAmount, IFNULL(sp.payAmount, 0) AS payAmount,
+        IFNULL(sp.refundAmount, 0) AS refundAmount, IFNULL(sp.fee, 0) AS fee, IFNULL(sp.allCount, 0) AS allCount,
+        IFNULL(sp.payCount, 0) AS payCount, IFNULL(sp.refundCount, 0) AS refundCount, IFNULL(sp.round, 0) AS round
+
+        FROM t_pay_way pw
+
+        LEFT JOIN (SELECT way_code, SUM(success_amount) AS allAmount, SUM(real_amount) AS payAmount, SUM(refund_amount) AS refundAmount,
+        SUM(fee) AS fee, SUM(total_count) AS allCount, SUM(success_count) AS payCount, SUM(refund_count) AS refundCount,
+        ROUND((SUM(success_count) / SUM(total_count)) * 100, 2) AS round FROM t_stats_pay_way
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+        <include refid="storeIdList"/>
+        GROUP BY way_code
+        ) AS sp
+        ON pw.way_code = sp.way_code
+
+        WHERE pw.product_type = 'PAY'
+        <include refid="payWaySelectParams"/>
+        GROUP BY pw.way_code
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 支付方式今日统计总计 -->
+    <select id="selectTodayStats4WayCode" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(total.count), 0) AS allCount, IFNULL(SUM(success.amount), 0) AS allAmount, IFNULL(SUM(success.fee), 0) AS fee,
+        IFNULL(SUM(success.count), 0) AS payCount, (IFNULL(SUM(success.amount), 0) - IFNULL(SUM(fee), 0)) AS payAmount,
+        IFNULL(SUM(refund.count), 0) AS refundCount, IFNULL(SUM(refund.amount), 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(SUM(success.count), 0)/IFNULL(SUM(total.count), 0)*100, 2), 0) AS round
+
+        FROM t_pay_way pw
+
+        LEFT JOIN (SELECT way_code, COUNT(1) AS count FROM t_pay_order
+        WHERE 1=1
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY way_code) AS total ON pw.way_code = total.way_code
+
+        LEFT JOIN (SELECT way_code, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_fee_amount) AS fee FROM t_pay_order po
+        WHERE po.state IN (2,4,5)
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY po.way_code) AS success ON pw.way_code = success.way_code
+
+        LEFT JOIN (SELECT way_code, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order ro
+        WHERE ro.state = 2
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY ro.way_code) AS refund ON pw.way_code = refund.way_code
+
+        WHERE pw.product_type = 'PAY'
+        <include refid="payWaySelectParams"/>
+    </select>
+
+    <!-- 支付方式非今日统计总计 -->
+    <select id="selectStats4WayCode" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(success_amount), 0) AS allAmount, IFNULL(SUM(total_count), 0) AS allCount, IFNULL(SUM(real_amount), 0) AS payAmount, IFNULL(SUM(success_count), 0) AS payCount,
+        IFNULL(SUM(fee), 0) AS fee, IFNULL(SUM(refund_amount), 0) AS refundAmount, IFNULL(SUM(refund_count), 0) AS refundCount,
+        IFNULL(ROUND((IFNULL(SUM(success_count), 0) / IFNULL(SUM(total_count), 0)) * 100, 2), 0) AS round
+        FROM t_pay_way pw
+        LEFT JOIN t_stats_pay_way st ON pw.way_code = st.way_code
+        WHERE pw.product_type = 'PAY'
+        <if test="param.createdStart != null"> AND st.stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND st.stats_date &lt;= #{param.createdEnd} </if>
+        <if test="param.mchNo != null"> AND st.mch_no = #{param.mchNo} </if>
+        <if test="param.storeIdList != null">
+            AND st.store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <include refid="payWaySelectParams"/>;
+    </select>
+
+    <!-- 支付方式公共参数 -->
+    <sql id="payWaySelectParams">
+        <if test="param.wayCode != null"> AND pw.way_code = #{param.wayCode} </if>
+        <if test="param.wayName != null"> AND pw.way_name like CONCAT('%',#{param.wayName},'%')</if>
+        <if test="param.wayCodeList != null"> AND (pw.way_code in
+            <foreach item="item" index="index" collection="param.wayCodeList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+    </sql>
+
+    <!-- 支付方式类型今日数据统计总数 -->
+    <select id="selectWayCodeTypeTodayTradeStatsCount" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM (
+            SELECT pw.way_type FROM t_pay_way pw WHERE pw.product_type = 'PAY' <include refid="payWayCodeTypeSelectParams"/> GROUP BY pw.way_type
+        ) AS pwc;
+    </select>
+
+    <!-- 支付方式类型今日数据查询 -->
+    <select id="selectWayCodeTypeTodayTradeStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT pw.way_type AS wayType, pw.created_at as createdAt,
+        IFNULL(total.count, 0) AS allCount, IFNULL(success.amount, 0) AS allAmount, IFNULL(success.fee, 0) AS fee,
+        IFNULL(success.count, 0) AS payCount, (IFNULL(success.amount, 0) - IFNULL(success.fee, 0)) AS payAmount,
+        IFNULL(refund.count, 0) AS refundCount, IFNULL(refund.amount, 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS round
+
+        FROM (SELECT way_type, created_at FROM t_pay_way WHERE product_type = 'PAY' GROUP BY way_type) AS pw
+
+        LEFT JOIN (SELECT way_code_type, COUNT(1) AS count FROM t_pay_order po
+        WHERE way_code_type IS NOT NULL AND way_code_type != ''
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY po.way_code_type) AS total ON pw.way_type = total.way_code_type
+
+        LEFT JOIN (SELECT tpo.way_code_type, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_order_fee_amount) AS fee FROM t_pay_order tpo
+            WHERE state IN (2,4,5)
+            <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+            <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+            <if test="param.mchNo != null"> AND tpo.mch_no = #{param.mchNo} </if>
+            <if test="param.storeIdList != null">
+                AND tpo.store_id in
+                <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        GROUP BY tpo.way_code_type) AS success ON pw.way_type = success.way_code_type
+
+        LEFT JOIN (SELECT way_code_type, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order ro
+        WHERE ro.state = 2 AND way_code_type IS NOT NULL AND way_code_type != ''
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY ro.way_code_type) AS refund ON pw.way_type = refund.way_code_type
+
+        WHERE 1=1
+        <include refid="payWayCodeTypeSelectParams"/>
+        GROUP BY pw.way_type
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 支付方式类型非今日统计列表 -->
+    <select id="selectWayCodeTypeStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT pw.way_type AS wayType, pw.created_at as createdAt,
+        IFNULL(sp.allAmount, 0) AS allAmount, IFNULL(sp.payAmount, 0) AS payAmount,
+        IFNULL(sp.refundAmount, 0) AS refundAmount, IFNULL(sp.fee, 0) AS fee, IFNULL(sp.allCount, 0) AS allCount,
+        IFNULL(sp.payCount, 0) AS payCount, IFNULL(sp.refundCount, 0) AS refundCount, IFNULL(sp.round, 0) AS round
+
+        FROM (SELECT way_type, created_at FROM t_pay_way WHERE product_type = 'PAY' GROUP BY way_type) AS pw
+
+        LEFT JOIN (SELECT way_code_type, SUM(success_amount) AS allAmount, SUM(real_amount) AS payAmount, SUM(refund_amount) AS refundAmount,
+        SUM(fee) AS fee, SUM(total_count) AS allCount, SUM(success_count) AS payCount, SUM(refund_count) AS refundCount,
+        ROUND((SUM(success_count) / SUM(total_count)) * 100, 2) AS round FROM t_stats_pay_way
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+        <include refid="storeIdList"/>
+        GROUP BY way_code_type) AS sp
+        ON pw.way_type = sp.way_code_type
+
+        WHERE 1=1
+        <include refid="payWayCodeTypeSelectParams"/>
+        GROUP BY pw.way_type
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 支付方式类型今日统计总计 -->
+    <select id="selectTodayStats4WayCodeType" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(total.count), 0) AS allCount, IFNULL(SUM(success.amount), 0) AS allAmount, IFNULL(SUM(success.fee), 0) AS fee,
+        IFNULL(SUM(success.count), 0) AS payCount, (IFNULL(SUM(success.amount), 0) - IFNULL(SUM(fee), 0)) AS payAmount,
+        IFNULL(SUM(refund.count), 0) AS refundCount, IFNULL(SUM(refund.amount), 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(SUM(success.count), 0)/IFNULL(SUM(total.count), 0)*100, 2), 0) AS round
+
+        FROM (SELECT way_type FROM t_pay_way WHERE product_type = 'PAY' GROUP BY way_type) AS pw
+
+        LEFT JOIN (SELECT way_code_type, COUNT(1) AS count FROM t_pay_order po
+        WHERE way_code_type IS NOT NULL AND way_code_type != ''
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY po.way_code_type) AS total ON pw.way_type = total.way_code_type
+
+        LEFT JOIN (SELECT way_code_type, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_fee_amount) AS fee FROM t_pay_order po
+        WHERE po.state IN (2,4,5) AND way_code_type IS NOT NULL AND way_code_type != ''
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY po.way_code_type) AS success ON pw.way_type = success.way_code_type
+
+        LEFT JOIN (SELECT way_code_type, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order ro
+        WHERE ro.state = 2 AND way_code_type IS NOT NULL AND way_code_type != ''
+        <include refid="baseParams"/>
+        <include refid="storeIdList"/>
+        GROUP BY ro.way_code_type) AS refund ON pw.way_type = refund.way_code_type
+
+        WHERE 1=1
+        <include refid="payWayCodeTypeSelectParams"/>
+    </select>
+
+    <!-- 支付方式非今日统计总计 -->
+    <select id="selectStats4WayCodeType" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(success_amount), 0) AS allAmount, IFNULL(SUM(total_count), 0) AS allCount, IFNULL(SUM(real_amount), 0) AS payAmount, IFNULL(SUM(success_count), 0) AS payCount,
+        IFNULL(SUM(fee), 0) AS fee, IFNULL(SUM(refund_amount), 0) AS refundAmount, IFNULL(SUM(refund_count), 0) AS refundCount,
+        IFNULL(ROUND((IFNULL(SUM(success_count), 0) / IFNULL(SUM(total_count), 0)) * 100, 2), 0) AS round
+        FROM (SELECT way_type FROM t_pay_way WHERE product_type = 'PAY' GROUP BY way_type) AS pw
+        LEFT JOIN t_stats_pay_way st ON pw.way_type = st.way_code_type
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND st.stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND st.stats_date &lt;= #{param.createdEnd} </if>
+        <if test="param.mchNo != null"> AND st.mch_no = #{param.mchNo} </if>
+        <if test="param.storeIdList != null">
+            AND st.store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <include refid="payWayCodeTypeSelectParams"/>;
+    </select>
+
+
+    <!-- 支付方式类型公共参数 -->
+    <sql id="payWayCodeTypeSelectParams">
+        <if test="param.wayType != null"> AND pw.way_type = #{param.wayType} </if>
+        <if test="param.wayTypeList != null"> AND (pw.way_type in
+            <foreach item="item" index="index" collection="param.wayTypeList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+    </sql>
+
+</mapper>

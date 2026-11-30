@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.RateConfigMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.RateConfig">
+        <id column="info_id" property="infoId" />
+        <result column="info_type" property="infoType" />
+        <result column="if_code" property="ifCode" />
+        <result column="way_code" property="wayCode" />
+        <result column="applyment_support" property="applymentSupport" />
+        <result column="fee_type" property="feeType" />
+        <result column="fee_rate" property="feeRate" />
+        <result column="payway_fee_detail" property="paywayFeeDetail" typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler"  />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

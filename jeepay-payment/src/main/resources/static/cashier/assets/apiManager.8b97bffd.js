@@ -1,0 +1,4 @@
+import {h as r} from "./http.eb26526f.js";
+import {f as e} from "./index-667c8958.js";
+
+function a(e){return r.req("/api/cashier/redirectUrl",e,"POST")}function n(e){return r.req("/api/cashier/channelUserId",e,"POST")}function s(a, n, s, t, c, i){let u={amount:a,buyerRemark:n,payIfCode:s,oauth2Id:t,channelUserId:e.channelUserId,mbrId:c,mbrTel:i};return u.isUseSubmchAccount=e.isUseSubmchAccount,r.req("/api/cashier/pay",u,"POST")}function t(){return r.req("/api/cashier/payOrderInfo",null,"POST")}function c(e, a){let n={payOrderId:e,resData:a};return r.req("/api/cashier/payEventBoardCast",n,"POST")}function i(e=null){return r.req("/api/advert",e,"GET")}function u(){return r.req("/api/cashier/memberConfig",{},"GET")}function o(){return r.req("/api/cashier/payPassages",{isUseSubmchAccount:e.isUseSubmchAccount},"GET")}export{n as $,a,t as b,o as c,s as d,i as e,c as f,u as g};

@@ -1,0 +1,758 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.StatsTradeMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.StatsTrade">
+        <id column="id" property="id" />
+        <result column="stats_date" property="statsDate" />
+        <result column="store_id" property="storeId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="agent_no" property="agentNo" />
+        <result column="isv_no" property="isvNo" />
+        <result column="total_count" property="totalCount" />
+        <result column="total_amount" property="totalAmount" />
+        <result column="success_count" property="successCount" />
+        <result column="success_amount" property="successAmount" />
+        <result column="fee" property="fee" />
+        <result column="refund_fee" property="refundFee" />
+        <result column="real_amount" property="realAmount" />
+        <result column="refund_count" property="refundCount" />
+        <result column="refund_amount" property="refundAmount" />
+        <result column="agent_profit" property="agentProfit" />
+        <result column="success_rate" property="successRate" />
+        <result column="state" property="state" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <sql id="dateParams">
+        <if test="param.beginDate != null"> AND created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND created_at &lt;= #{param.endDate} </if>
+    </sql>
+
+    <!-- 数据统计入库 -->
+    <select id="selectTradeStats" parameterType="java.util.Map" resultMap="BaseResultMap">
+        SELECT ms.store_id, ms.mch_no, ms.agent_no, ms.isv_no,
+            IFNULL(total.count, 0) AS total_count, IFNULL(total.amount, 0) AS total_amount,
+            IFNULL(success.count, 0) AS success_count, IFNULL(success.amount, 0) AS success_amount,
+            IFNULL(success.fee, 0) AS fee, ABS(IFNULL(refund.refund_fee, 0)) AS refund_fee, IFNULL((IFNULL(success.amount, 0) - IFNULL(success.fee, 0)), 0) AS real_amount,
+            IFNULL(agentSuccess.agent_profit, 0) AS agent_profit,
+            IFNULL(refund.count, 0) AS refund_count, IFNULL(refund.amount, 0) AS refund_amount,
+            IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS success_rate
+
+        FROM t_mch_store ms
+
+        LEFT JOIN (SELECT store_id, COUNT(1) AS count, SUM(amount) AS amount FROM t_pay_order
+        WHERE 1=1
+        <include refid="dateParams"/>
+        GROUP BY store_id) AS total ON ms.store_id = total.store_id
+
+        LEFT JOIN (SELECT tpo.store_id, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_order_fee_amount) AS fee FROM t_pay_order tpo
+            WHERE state IN (2,4,5)
+            <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+            <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+        GROUP BY tpo.store_id) AS success ON total.store_id = success.store_id
+
+        LEFT JOIN (SELECT tpo.store_id, SUM(cal_profit_amount) AS agent_profit FROM t_pay_order tpo
+        LEFT JOIN t_order_profit_sett_record topsr ON tpo.pay_order_id = topsr.pay_order_id AND topsr.info_type = 'AGENT'
+        WHERE state IN (2,4,5)
+        <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+        GROUP BY tpo.store_id) AS agentSuccess ON total.store_id = agentSuccess.store_id
+
+        LEFT JOIN (SELECT tro.store_id, COUNT(1) AS count, SUM(refund_amount) AS amount, SUM(refund_fee_amount) AS refund_fee FROM t_refund_order tro
+            WHERE tro.state = 2
+            <if test="param.beginDate != null"> AND tro.created_at &gt;= #{param.beginDate} </if>
+            <if test="param.endDate != null"> AND tro.created_at &lt;= #{param.endDate} </if>
+        GROUP BY tro.store_id) AS refund ON ms.store_id = refund.store_id
+
+        WHERE 1=1
+        <if test="param.storeId != null"> AND ms.store_id = #{param.storeId} </if>
+        <if test="param.mchNo != null"> AND ms.mch_no = #{param.mchNo} </if>
+    </select>
+
+    <!-- 门店统计总数 -->
+    <select id="selectStoreTradeStatsCount" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM t_mch_store ms WHERE 1=1 <include refid="storeSelectParams"/>;
+    </select>
+
+    <!-- 门店今日数据查询 -->
+    <select id="selectStoreTodayTradeStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT ms.store_id AS storeId, ms.store_name AS storeName, ms.created_at as createdAt,
+        IFNULL(total.count, 0) AS allCount, IFNULL(success.amount, 0) AS allAmount,
+        IFNULL(success.count, 0) AS payCount, IFNULL(success.fee, 0) AS fee, ABS(IFNULL(refund.refund_fee, 0)) AS refundFee,
+        IFNULL((IFNULL(success.amount, 0) - IFNULL(success.fee, 0)), 0) AS payAmount,
+        IFNULL(refund.count, 0) AS refundCount, IFNULL(refund.amount, 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS round
+
+        FROM t_mch_store ms
+
+        LEFT JOIN (SELECT store_id, COUNT(1) AS count, SUM(amount) AS amount FROM t_pay_order
+        WHERE 1=1
+        <include refid="dateParams"/>
+        GROUP BY store_id) AS total ON ms.store_id = total.store_id
+
+        LEFT JOIN (SELECT tpo.store_id, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_order_fee_amount) AS fee FROM t_pay_order tpo
+            WHERE state IN (2,4,5)
+            <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+            <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+        GROUP BY tpo.store_id) AS success ON total.store_id = success.store_id
+
+        LEFT JOIN (SELECT tro.store_id, COUNT(1) AS count, SUM(refund_amount) AS amount, SUM(refund_fee_amount) AS refund_fee FROM t_refund_order tro
+        WHERE tro.state = 2
+        <if test="param.beginDate != null"> AND tro.created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND tro.created_at &lt;= #{param.endDate} </if>
+        GROUP BY tro.store_id) AS refund ON ms.store_id = refund.store_id
+
+        WHERE 1=1
+        <include refid="storeSelectParams"/>
+        GROUP BY ms.store_id
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 门店非今日统计列表 -->
+    <select id="selectStoreStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT ms.store_id AS storeId, ms.store_name AS storeName, ms.created_at as createdAt,
+        IFNULL(st.allAmount, 0) AS allAmount, IFNULL(st.payAmount, 0) AS payAmount,
+        IFNULL(st.refundAmount, 0) AS refundAmount, IFNULL(st.fee, 0) AS fee, IFNULL(st.refundFee, 0) AS refundFee, IFNULL(st.allCount, 0) AS allCount,
+        IFNULL(st.payCount, 0) AS payCount, IFNULL(st.refundCount, 0) AS refundCount, IFNULL(st.round, 0) AS round
+
+        FROM t_mch_store ms
+
+        LEFT JOIN (SELECT store_id, SUM(success_amount) AS allAmount, SUM(real_amount) AS payAmount, SUM(refund_amount) AS refundAmount,
+        SUM(fee) AS fee, SUM(refund_fee) AS refundFee, SUM(total_count) AS allCount, SUM(success_count) AS payCount, SUM(refund_count) AS refundCount,
+        ROUND((SUM(success_count) / SUM(total_count)) * 100, 2) AS round FROM t_stats_trade
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        GROUP BY store_id
+        ) AS st
+        ON ms.store_id = st.store_id
+
+        WHERE 1=1
+        <include refid="storeSelectParams"/>
+        GROUP BY ms.store_id
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 门店今日统计总计 -->
+    <select id="selectTodayStats4Store" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(total.count), 0) AS allCount, IFNULL(SUM(success.amount), 0) AS allAmount, IFNULL(SUM(success.fee), 0) AS fee,
+        IFNULL(SUM(success.count), 0) AS payCount, (IFNULL(SUM(success.amount), 0) - IFNULL(SUM(fee), 0)) AS payAmount,
+        IFNULL(SUM(refund.count), 0) AS refundCount, IFNULL(SUM(refund.amount), 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(SUM(success.count), 0)/IFNULL(SUM(total.count), 0)*100, 2), 0) AS round
+
+        FROM t_mch_store ms
+
+        LEFT JOIN (SELECT store_id, COUNT(1) AS count FROM t_pay_order po
+        WHERE 1=1
+        <include refid="dateParams"/>
+        GROUP BY po.store_id) AS total ON ms.store_id = total.store_id
+
+        LEFT JOIN (SELECT store_id, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_fee_amount) AS fee FROM t_pay_order po
+        WHERE po.state IN (2,4,5)
+        <include refid="dateParams"/>
+        GROUP BY po.store_id) AS success ON ms.store_id = success.store_id
+
+        LEFT JOIN (SELECT store_id, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order ro
+        WHERE ro.state = 2
+        <include refid="dateParams"/>
+        GROUP BY ro.store_id) AS refund ON ms.store_id = refund.store_id
+
+        WHERE 1=1
+        <include refid="storeSelectParams"/>
+    </select>
+
+    <!-- 门店非今日统计总计 -->
+    <select id="selectStats4Store" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(success_amount), 0) AS allAmount, IFNULL(SUM(total_count), 0) AS allCount, IFNULL(SUM(real_amount), 0) AS payAmount, IFNULL(SUM(success_count), 0) AS payCount,
+        IFNULL(SUM(fee), 0) AS fee, IFNULL(SUM(refund_amount), 0) AS refundAmount, IFNULL(SUM(refund_count), 0) AS refundCount,
+        IFNULL(ROUND((IFNULL(SUM(success_count), 0) / IFNULL(SUM(total_count), 0)) * 100, 2), 0) AS round
+        FROM t_mch_store ms
+        LEFT JOIN t_stats_trade st ON ms.store_id = st.store_id
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND st.stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND st.stats_date &lt;= #{param.createdEnd} </if>
+        <include refid="storeSelectParams"/>;
+    </select>
+
+    <!-- 门店公共参数 -->
+    <sql id="storeSelectParams">
+        <if test="param.storeId != null"> AND ms.store_id = #{param.storeId}
+        <if test="param.storeName != null"> AND ms.store_name like CONCAT('%',#{param.storeName},'%')</if></if>
+        <if test="param.mchNo != null"> AND ms.mch_no = #{param.mchNo} </if>
+        <if test="param.agentNo != null"> AND ms.agent_no = #{param.agentNo} </if>
+        <if test="param.storeIdList != null">
+            AND ms.store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </sql>
+
+    <!-- 商户今日数据统计总数 -->
+    <select id="selectMchTodayTradeStatsCount" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM t_mch_info mi WHERE 1=1 <include refid="mchSelectParams"/>;
+    </select>
+
+    <!-- 商户今日数据查询 -->
+    <select id="selectMchTodayTradeStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT mi.mch_no AS mchNo, mi.mch_name AS mchName, mi.created_at as createdAt,
+        mi.agent_no, mi.isv_no,
+        IFNULL(total.count, 0) AS allCount, IFNULL(success.amount, 0) AS allAmount, IFNULL(success.fee, 0) AS fee, ABS(IFNULL(refund.refund_fee, 0)) AS refundFee,
+        IFNULL(success.count, 0) AS payCount, (IFNULL(success.amount, 0) - IFNULL(success.fee, 0)) AS payAmount,
+        IFNULL(refund.count, 0) AS refundCount, IFNULL(refund.amount, 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS round
+
+        FROM t_mch_info mi
+
+        LEFT JOIN (SELECT mch_no, COUNT(1) AS count, SUM(amount) AS amount FROM t_pay_order
+        WHERE 1=1
+        <include refid="dateParams"/>
+        GROUP BY mch_no) AS total ON mi.mch_no = total.mch_no
+
+        LEFT JOIN (SELECT tpo.mch_no, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_order_fee_amount) AS fee FROM t_pay_order tpo
+        WHERE state IN (2,4,5)
+        <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+        GROUP BY tpo.mch_no) AS success ON total.mch_no = success.mch_no
+
+        LEFT JOIN (SELECT tro.mch_no, COUNT(1) AS count, SUM(refund_amount) AS amount, SUM(refund_fee_amount) AS refund_fee FROM t_refund_order tro
+        WHERE tro.state = 2
+        <if test="param.beginDate != null"> AND tro.created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND tro.created_at &lt;= #{param.endDate} </if>
+        GROUP BY tro.mch_no) AS refund ON mi.mch_no = refund.mch_no
+
+        WHERE 1=1
+        <include refid="mchSelectParams"/>
+        GROUP BY mi.mch_no
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 商户非今日统计列表 -->
+    <select id="selectMchStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT mi.mch_no AS mchNo, mi.mch_name AS mchName, mi.created_at as createdAt,
+        IFNULL(st.allAmount, 0) AS allAmount, IFNULL(st.payAmount, 0) AS payAmount,
+        IFNULL(st.refundAmount, 0) AS refundAmount, IFNULL(st.fee, 0) AS fee, IFNULL(st.refundFee, 0) AS refundFee, IFNULL(st.allCount, 0) AS allCount,
+        IFNULL(st.payCount, 0) AS payCount, IFNULL(st.refundCount, 0) AS refundCount, IFNULL(st.round, 0) AS round
+
+        FROM t_mch_info mi
+
+        LEFT JOIN (SELECT mch_no, SUM(success_amount) AS allAmount, SUM(real_amount) AS payAmount, SUM(refund_amount) AS refundAmount,
+        SUM(fee) AS fee, SUM(refund_fee) AS refundFee, SUM(total_count) AS allCount, SUM(success_count) AS payCount, SUM(refund_count) AS refundCount,
+        ROUND((SUM(success_count) / SUM(total_count)) * 100, 2) AS round FROM t_stats_trade
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        GROUP BY mch_no
+        ) AS st
+        ON mi.mch_no = st.mch_no
+
+        WHERE 1=1
+        <include refid="mchSelectParams"/>
+        GROUP BY mi.mch_no
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 商户今日统计总计 -->
+    <select id="selectTodayStats4Mch" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(total.count), 0) AS allCount, IFNULL(SUM(success.amount), 0) AS allAmount, IFNULL(SUM(success.fee), 0) AS fee,
+        IFNULL(SUM(success.count), 0) AS payCount, (IFNULL(SUM(success.amount), 0) - IFNULL(SUM(fee), 0)) AS payAmount,
+        IFNULL(SUM(refund.count), 0) AS refundCount, IFNULL(SUM(refund.amount), 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(SUM(success.count), 0)/IFNULL(SUM(total.count), 0)*100, 2), 0) AS round
+
+        FROM t_mch_info mi
+
+        LEFT JOIN (SELECT mch_no, COUNT(1) AS count, SUM(amount) AS amount FROM t_pay_order po
+        WHERE 1=1
+        <include refid="dateParams"/>
+        GROUP BY po.mch_no) AS total ON mi.mch_no = total.mch_no
+
+        LEFT JOIN (SELECT mch_no, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_fee_amount) AS fee FROM t_pay_order po
+        WHERE po.state IN (2,4,5)
+        <include refid="dateParams"/>
+        GROUP BY po.mch_no) AS success ON mi.mch_no = success.mch_no
+
+        LEFT JOIN (SELECT mch_no, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order ro
+        WHERE ro.state = 2
+        <include refid="dateParams"/>
+        GROUP BY ro.mch_no) AS refund ON mi.mch_no = refund.mch_no
+
+        WHERE 1=1
+        <include refid="mchSelectParams"/>
+    </select>
+
+    <!-- 商户非今日统计总计 -->
+    <select id="selectStats4Mch" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(success_amount), 0) AS allAmount, IFNULL(SUM(total_count), 0) AS allCount, IFNULL(SUM(real_amount), 0) AS payAmount, IFNULL(SUM(success_count), 0) AS payCount,
+               IFNULL(SUM(fee), 0) AS fee, IFNULL(SUM(refund_amount), 0) AS refundAmount, IFNULL(SUM(refund_count), 0) AS refundCount,
+               IFNULL(ROUND((IFNULL(SUM(success_count), 0) / IFNULL(SUM(total_count), 0)) * 100, 2), 0) AS round
+        FROM t_mch_info mi
+        LEFT JOIN t_stats_trade st ON mi.mch_no = st.mch_no
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND st.stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND st.stats_date &lt;= #{param.createdEnd} </if>
+        <include refid="mchSelectParams"/>;
+    </select>
+
+    <!-- 商户公共参数 -->
+    <sql id="mchSelectParams">
+        <if test="param.mchNo != null"> AND mi.mch_no = #{param.mchNo} </if>
+        <if test="param.mchName != null"> AND mi.mch_name like CONCAT('%',#{param.mchName},'%')</if>
+        <if test="param.agentNo != null"> AND mi.agent_no = #{param.agentNo} </if>
+        <if test="param.isvNo != null"> AND mi.isv_no = #{param.isvNo} </if>
+        <if test="param.epuserUid != null"> AND mi.created_uid = #{param.epuserUid} </if>
+        <if test="param.mchNoList != null"> AND (mi.mch_no in
+            <foreach item="item" index="index" collection="param.mchNoList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+        <if test="param.agentSubList != null"> AND (mi.agent_no in
+            <foreach item="item" index="index" collection="param.agentSubList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+    </sql>
+
+    <!-- 代理商今日数据统计总数 -->
+    <select id="selectAgentTradeStatsCount" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM t_agent_info ai WHERE state IN (0, 1) <include refid="agentSelectParams"/>;
+    </select>
+
+    <!-- 代理商今日数据查询 -->
+    <select id="selectAgentTodayTradeStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT ai.agent_no AS agentNo, ai.agent_name AS agentName, ai.isv_no AS isvNo, ai.created_at as createdAt,
+        IFNULL(total.count, 0) AS allCount, IFNULL(success.amount, 0) AS allAmount, IFNULL(success.fee, 0) AS fee,
+        IFNULL(agentSuccess.agent_profit, 0) AS agentProfit,
+        IFNULL(success.count, 0) AS payCount, (IFNULL(success.amount, 0) - IFNULL(fee, 0)) AS payAmount,
+        IFNULL(refund.count, 0) AS refundCount, IFNULL(refund.amount, 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS round
+
+        FROM t_agent_info ai
+
+        LEFT JOIN (SELECT agent_no, COUNT(1) AS count, SUM(amount) AS amount FROM t_pay_order
+        WHERE 1=1
+        <include refid="dateParams"/>
+        GROUP BY agent_no) AS total ON ai.agent_no = total.agent_no
+
+        LEFT JOIN (SELECT tpo.agent_no, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_order_fee_amount) AS fee FROM t_pay_order tpo
+        WHERE state IN (2,4,5)
+        <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+        GROUP BY tpo.agent_no) AS success ON ai.agent_no = success.agent_no
+
+        LEFT JOIN (SELECT topsr.info_id, SUM(cal_profit_amount) AS agent_profit FROM t_pay_order tpo
+        LEFT JOIN t_order_profit_sett_record topsr ON tpo.pay_order_id = topsr.pay_order_id AND topsr.info_type = 'AGENT'
+        WHERE state IN (2,4,5)
+        <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+        GROUP BY topsr.info_id) AS agentSuccess ON ai.agent_no = agentSuccess.info_id
+
+        LEFT JOIN (SELECT agent_no, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order ro
+        WHERE ro.state = 2
+        <include refid="dateParams"/>
+        GROUP BY ro.agent_no) AS refund ON ai.agent_no = refund.agent_no
+
+        WHERE ai.state IN (0, 1)
+        <include refid="agentSelectParams"/>
+        GROUP BY ai.agent_no
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 代理商非今日统计列表 -->
+    <select id="selectAgentStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT ai.agent_no AS agentNo, ai.agent_name AS agentName, ai.created_at as createdAt,
+        IFNULL(st.allAmount, 0) AS allAmount, IFNULL(st.payAmount, 0) AS payAmount,
+        IFNULL(st.refundAmount, 0) AS refundAmount, IFNULL(st.fee, 0) AS fee, IFNULL(st.allCount, 0) AS allCount,
+        IFNULL(st.payCount, 0) AS payCount, IFNULL(st.agentProfit, 0) AS agentProfit, IFNULL(st.refundCount, 0) AS refundCount, IFNULL(st.round, 0) AS round
+
+        FROM t_agent_info ai
+
+        LEFT JOIN (SELECT agent_no, SUM(success_amount) AS allAmount, SUM(real_amount) AS payAmount, SUM(refund_amount) AS refundAmount,
+        SUM(fee) AS fee, SUM(agent_profit) AS agetnProfit, SUM(total_count) AS allCount, SUM(success_count) AS payCount, SUM(refund_count) AS refundCount,
+        SUM(agent_profit) AS agentProfit, ROUND((SUM(success_count) / SUM(total_count)) * 100, 2) AS round FROM t_stats_trade
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        GROUP BY agent_no) AS st
+        ON ai.agent_no = st.agent_no
+
+        WHERE ai.state IN (0, 1)
+        <include refid="agentSelectParams"/>
+        GROUP BY ai.agent_no
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 代理商今日统计总计 -->
+    <select id="selectTodayStats4Agent" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(total.count), 0) AS allCount, IFNULL(SUM(success.amount), 0) AS allAmount, IFNULL(SUM(success.fee), 0) AS fee,
+        IFNULL(SUM(success.count), 0) AS payCount, (IFNULL(SUM(success.amount), 0) - IFNULL(SUM(fee), 0)) AS payAmount,
+        IFNULL(SUM(refund.count), 0) AS refundCount, IFNULL(SUM(refund.amount), 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(SUM(success.count), 0)/IFNULL(SUM(total.count), 0)*100, 2), 0) AS round
+
+        FROM t_agent_info ai
+
+        LEFT JOIN (SELECT agent_no, COUNT(1) AS count FROM t_pay_order po
+        WHERE 1=1
+        <include refid="dateParams"/>
+        GROUP BY po.agent_no) AS total ON ai.agent_no = total.agent_no
+
+        LEFT JOIN (SELECT agent_no, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_fee_amount) AS fee FROM t_pay_order po
+        WHERE po.state IN (2,4,5)
+        <include refid="dateParams"/>
+        GROUP BY po.agent_no) AS success ON ai.agent_no = success.agent_no
+
+        LEFT JOIN (SELECT agent_no, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order ro
+        WHERE ro.state = 2
+        <include refid="dateParams"/>
+        GROUP BY ro.agent_no) AS refund ON ai.agent_no = refund.agent_no
+
+        WHERE 1=1
+        <include refid="agentSelectParams"/>
+    </select>
+
+    <!-- 代理商非今日统计总计 -->
+    <select id="selectStats4Agent" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(success_amount), 0) AS allAmount, IFNULL(SUM(total_count), 0) AS allCount, IFNULL(SUM(real_amount), 0) AS payAmount, IFNULL(SUM(success_count), 0) AS payCount,
+        IFNULL(SUM(fee), 0) AS fee, IFNULL(SUM(refund_amount), 0) AS refundAmount, IFNULL(SUM(refund_count), 0) AS refundCount,
+        IFNULL(ROUND((IFNULL(SUM(success_count), 0) / IFNULL(SUM(total_count), 0)) * 100, 2), 0) AS round
+        FROM t_agent_info ai
+        LEFT JOIN t_stats_trade st ON ai.agent_no = st.agent_no
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND st.stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND st.stats_date &lt;= #{param.createdEnd} </if>
+        <include refid="agentSelectParams"/>;
+    </select>
+
+    <!-- 代理商公共参数 -->
+    <sql id="agentSelectParams">
+        <if test="param.agentNo != null"> AND ai.agent_no = #{param.agentNo} </if>
+        <if test="param.agentName != null"> AND ai.agent_name like CONCAT('%',#{param.agentName},'%')</if>
+        <if test="param.isvNo != null"> AND ai.isv_no = #{param.isvNo} </if>
+        <if test="param.agentNoList != null"> AND (ai.agent_no in
+            <foreach item="item" index="index" collection="param.agentNoList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+        <if test="param.agentSubList != null"> AND (ai.agent_no in
+            <foreach item="item" index="index" collection="param.agentSubList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+    </sql>
+
+    <!-- 服务商今日数据统计总数 -->
+    <select id="selectIsvTradeStatsCount" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM t_isv_info isv WHERE 1=1 <include refid="isvSelectParams"/>;
+    </select>
+
+    <!-- 服务商今日数据查询 -->
+    <select id="selectIsvTodayTradeStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT isv.isv_no AS isvNo, isv.isv_name AS isvName, isv.created_at as createdAt,
+        IFNULL(total.count, 0) AS allCount, IFNULL(success.amount, 0) AS allAmount, IFNULL(success.fee, 0) AS fee,
+        IFNULL(success.count, 0) AS payCount, (IFNULL(success.amount, 0) - IFNULL(fee, 0)) AS payAmount,
+        IFNULL(refund.count, 0) AS refundCount, IFNULL(refund.amount, 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS round
+
+        FROM t_isv_info isv
+
+        LEFT JOIN (SELECT isv_no, COUNT(1) AS count, SUM(amount) AS amount FROM t_pay_order
+        WHERE 1=1
+        <include refid="dateParams"/>
+        GROUP BY isv_no) AS total ON isv.isv_no = total.isv_no
+
+        LEFT JOIN (SELECT tpo.isv_no, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_order_fee_amount) AS fee FROM t_pay_order tpo
+        WHERE state IN (2,4,5)
+        <if test="param.beginDate != null"> AND tpo.created_at &gt;= #{param.beginDate} </if>
+        <if test="param.endDate != null"> AND tpo.created_at &lt;= #{param.endDate} </if>
+        GROUP BY tpo.isv_no) AS success ON total.isv_no = success.isv_no
+
+        LEFT JOIN (SELECT isv_no, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order ro
+        WHERE ro.state = 2
+        <include refid="dateParams"/>
+        GROUP BY ro.isv_no) AS refund ON isv.isv_no = refund.isv_no
+
+        WHERE isv.state IN (0, 1)
+        <include refid="isvSelectParams"/>
+        GROUP BY isv.isv_no
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 服务商非今日统计列表 -->
+    <select id="selectIsvStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT isv.isv_no AS isvNo, isv.isv_name AS isvName, isv.created_at as createdAt, IFNULL(st.allAmount, 0) AS allAmount, IFNULL(st.payAmount, 0) AS payAmount,
+        IFNULL(st.refundAmount, 0) AS refundAmount, IFNULL(st.fee, 0) AS fee, IFNULL(st.allCount, 0) AS allCount,
+        IFNULL(st.payCount, 0) AS payCount, IFNULL(st.refundCount, 0) AS refundCount, IFNULL(st.round, 0) AS round
+
+        FROM t_isv_info isv
+
+        LEFT JOIN (SELECT isv_no, SUM(success_amount) AS allAmount, SUM(real_amount) AS payAmount, SUM(refund_amount) AS refundAmount,
+        SUM(fee) AS fee, SUM(total_count) AS allCount, SUM(success_count) AS payCount, SUM(refund_count) AS refundCount,
+        ROUND((SUM(success_count) / SUM(total_count)) * 100, 2) AS round FROM t_stats_trade
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        GROUP BY isv_no) AS st
+        ON isv.isv_no = st.isv_no
+
+        WHERE isv.state IN (0, 1)
+        <include refid="isvSelectParams"/>
+        GROUP BY isv.isv_no
+        ORDER BY ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>;
+    </select>
+
+    <!-- 服务商今日统计总计 -->
+    <select id="selectTodayStats4Isv" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(total.count), 0) AS allCount, IFNULL(SUM(success.amount), 0) AS allAmount, IFNULL(SUM(success.fee), 0) AS fee,
+        IFNULL(SUM(success.count), 0) AS payCount, (IFNULL(SUM(success.amount), 0) - IFNULL(SUM(fee), 0)) AS payAmount,
+        IFNULL(SUM(refund.count), 0) AS refundCount, IFNULL(SUM(refund.amount), 0) AS refundAmount,
+        IFNULL(ROUND(IFNULL(SUM(success.count), 0)/IFNULL(SUM(total.count), 0)*100, 2), 0) AS round
+
+        FROM t_isv_info isv
+
+        LEFT JOIN (SELECT isv_no, COUNT(1) AS count FROM t_pay_order po
+        WHERE 1=1
+        <include refid="dateParams"/>
+        GROUP BY po.isv_no) AS total ON isv.isv_no = total.isv_no
+
+        LEFT JOIN (SELECT isv_no, COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_fee_amount) AS fee FROM t_pay_order po
+        WHERE po.state IN (2,4,5)
+        <include refid="dateParams"/>
+        GROUP BY po.isv_no) AS success ON isv.isv_no = success.isv_no
+
+        LEFT JOIN (SELECT isv_no, COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order ro
+        WHERE ro.state = 2
+        <include refid="dateParams"/>
+        GROUP BY ro.isv_no) AS refund ON isv.isv_no = refund.isv_no
+
+        WHERE 1=1
+        <include refid="isvSelectParams"/>
+    </select>
+
+    <!-- 服务商非今日统计总计 -->
+    <select id="selectStats4Isv" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(success_amount), 0) AS allAmount, IFNULL(SUM(total_count), 0) AS allCount, IFNULL(SUM(real_amount), 0) AS payAmount, IFNULL(SUM(success_count), 0) AS payCount,
+        IFNULL(SUM(fee), 0) AS fee, IFNULL(SUM(refund_amount), 0) AS refundAmount, IFNULL(SUM(refund_count), 0) AS refundCount,
+        IFNULL(ROUND((IFNULL(SUM(success_count), 0) / IFNULL(SUM(total_count), 0)) * 100, 2), 0) AS round
+        FROM t_isv_info isv
+        LEFT JOIN t_stats_trade st ON isv.isv_no = st.isv_no
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND st.stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND st.stats_date &lt;= #{param.createdEnd} </if>
+        <include refid="isvSelectParams"/>;
+    </select>
+
+    <!-- 服务商公共参数 -->
+    <sql id="isvSelectParams">
+        <if test="param.isvNo != null"> AND isv.isv_no = #{param.isvNo} </if>
+        <if test="param.isvName != null"> AND isv.isv_name like CONCAT('%',#{param.isvName},'%')</if>
+        <if test="param.isvNoList != null"> AND (isv.isv_no in
+            <foreach item="item" index="index" collection="param.isvNoList" open="(" separator="," close=")">
+                #{item}
+            </foreach>)
+        </if>
+    </sql>
+
+    <!-- 首页  今日交易统计 -->
+    <select id="selectTodayPayCount" parameterType="java.util.Map" resultType="com.alibaba.fastjson.JSONObject">
+        SELECT IFNULL(total.amount - total.orderFeeAmount, 0) AS payAmount, IFNULL(total.count, 0) AS payCount,
+            IFNULL(refund.amount, 0) AS refundAmount, IFNULL(refund.count, 0) AS refundCount
+        FROM
+        (SELECT COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_fee_amount) AS orderFeeAmount FROM t_pay_order
+            WHERE state IN (2,4,5)
+            <if test="param.createdStart != null"> AND created_at &gt;= #{param.createdStart} </if>
+            <if test="param.createdEnd != null"> AND created_at &lt;= #{param.createdEnd} </if>
+            <include refid="transactionSelectParams"/>
+            <if test="param.storeUserId != null"> AND store_user_id = #{param.storeUserId} </if>
+        ) AS total,
+        (SELECT COUNT(1) AS count, SUM(refund_amount) AS amount FROM t_refund_order
+            WHERE state = 2
+            <if test="param.createdStart != null"> AND created_at &gt;= #{param.createdStart} </if>
+            <if test="param.createdEnd != null"> AND created_at &lt;= #{param.createdEnd} </if>
+            <if test="param.storeUserId != null"> AND store_user_id = #{param.storeUserId} </if>
+            <include refid="transactionSelectParams"/>
+        ) AS refund
+    </select>
+
+    <!-- 首页  昨日交易统计 -->
+    <select id="selectPayDayCount" parameterType="java.util.Map" resultType="com.alibaba.fastjson.JSONObject">
+        SELECT IFNULL(SUM(success_amount), 0) AS payAmount, IFNULL(SUM(success_count), 0) AS payCount, IFNULL(SUM(refund_amount), 0) AS refundAmount,
+            IFNULL(SUM(refund_count), 0) AS refundCount FROM t_stats_trade
+        WHERE state = 1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        <include refid="transactionSelectParams"/>
+    </select>
+
+    <!-- 首页  趋势图 -->
+    <select id="selectOrderCount" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT DATE_FORMAT(stats_date, '%Y-%m-%d') AS groupDate, IFNULL(SUM(success_amount), 0) AS payAmount, IFNULL(SUM(success_count), 0) AS payCount,
+               IFNULL(SUM(refund_amount), 0) AS refundAmount, IFNULL(SUM(refund_count), 0) AS refundCount FROM t_stats_trade
+        WHERE state = 1
+        <include refid="transactionSelectParams"/>
+        <if test="param.storeId != null"> AND store_id = #{param.storeId} </if>
+        <if test="param.createTimeStart != null"> AND stats_date &gt;= #{param.createTimeStart} </if>
+        <if test="param.createTimeEnd != null"> AND stats_date &lt;= #{param.createTimeEnd} </if>
+        GROUP BY stats_date
+        ORDER BY stats_date DESC
+    </select>
+
+    <!-- 交易报表总数 -->
+    <select id="selectTransactionStatsCount" parameterType="java.util.Map" resultType="java.lang.Long">
+        SELECT COUNT(1) FROM
+        (SELECT DATE_FORMAT(stats_date, ${param.dateFormat}) groupDate FROM t_stats_trade
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        <include refid="transactionSelectParams"/>
+        GROUP BY groupDate) AS a
+    </select>
+
+    <!-- 交易报表List -->
+    <select id="selectTransactionStatsList" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT DATE_FORMAT(stats_date, ${param.dateFormat})  groupDate, IFNULL(SUM(success_amount), 0) AS allAmount, IFNULL(SUM(real_amount), 0) AS payAmount,
+               IFNULL(SUM(fee), 0) AS fee, IFNULL(SUM(refund_fee), 0) AS refundFee, IFNULL(SUM(total_count), 0) AS allCount, IFNULL(SUM(success_count), 0) AS payCount,
+               IFNULL(SUM(refund_amount), 0) AS refundAmount, IFNULL(SUM(refund_count), 0) AS refundCount,
+               IFNULL(ROUND((IFNULL(SUM(success_count), 0) / IFNULL(SUM(total_count), 0)) * 100, 2), 0) AS round FROM t_stats_trade
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        <include refid="transactionSelectParams"/>
+        GROUP BY groupDate
+        ORDER BY groupDate DESC
+    </select>
+
+    <!-- 交易报表  今日  数据统计 -->
+    <select id="selectTodayStats4Transaction" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT SUM(IFNULL(total.count, 0)) AS allCount, IFNULL(total.amount, 0) AS allPayAmount,
+        IFNULL(success.amount, 0) AS allAmount, IFNULL(success.fee, 0) AS fee,
+        SUM(IFNULL(success.count, 0)) AS payCount, IFNULL((IFNULL(success.amount, 0) - IFNULL(success.fee, 0)), 0) AS payAmount,
+        SUM(IFNULL(refund.count, 0)) AS refundCount, IFNULL(refund.amount, 0) AS refundAmount, IFNULL(refund.refundFeeAmount, 0) AS refundFeeAmount,
+        IFNULL(ROUND(IFNULL(success.count, 0)/IFNULL(total.count, 0)*100, 2), 0) AS round
+        FROM
+        (SELECT COUNT(1) AS count, SUM(amount) AS amount FROM t_pay_order
+        WHERE 1=1
+        <include refid="dateParams"/>
+        <include refid="transactionSelectParams"/>
+        ) AS total,
+
+        (SELECT COUNT(1) AS count, SUM(amount) AS amount, SUM(mch_fee_amount) AS fee FROM t_pay_order
+        WHERE state IN (2,4,5)
+        <include refid="dateParams"/>
+        <include refid="transactionSelectParams"/>
+        ) AS success,
+
+        (SELECT COUNT(1) AS count, SUM(refund_amount) AS amount, SUM(refund_fee_amount) AS refundFeeAmount  FROM t_refund_order
+        WHERE state = 2
+        <include refid="dateParams"/>
+        <include refid="transactionSelectParams"/>
+        ) AS refund
+    </select>
+
+    <!-- 交易报表  其他日期  数据统计 -->
+     <select id="selectStats4Transaction" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(SUM(total_amount), 0) AS allPayAmount, IFNULL(SUM(total_count), 0) AS allCount, IFNULL(SUM(fee), 0) AS fee,
+        IFNULL(SUM(real_amount), 0) AS payAmount, IFNULL(SUM(success_count), 0) AS payCount, IFNULL(SUM(success_amount), 0) AS allAmount,
+        IFNULL(SUM(refund_amount), 0) AS refundAmount, IFNULL(SUM(refund_count), 0) AS refundCount, IFNULL(SUM(refund_fee), 0) AS refundFeeAmount,
+        IFNULL(ROUND(IFNULL(SUM(success_count), 0)/IFNULL(SUM(total_count), 0)*100, 2), 0) AS round
+        FROM t_stats_trade
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND stats_date &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND stats_date &lt;= #{param.createdEnd} </if>
+        <include refid="transactionSelectParams"/>
+    </select>
+
+    <!-- 订单页  数据统计 -->
+    <select id="selectSumStats" parameterType="java.util.Map" resultType="java.util.Map">
+        SELECT IFNULL(COUNT(1), 0) AS allPayCount, IFNULL(SUM(amount), 0) AS allPayAmount FROM t_pay_order
+        WHERE 1=1
+        <if test="param.createdStart != null"> AND created_at &gt;= #{param.createdStart} </if>
+        <if test="param.createdEnd != null"> AND created_at &lt;= #{param.createdEnd} </if>
+        <include refid="transactionSelectParams"/>
+    </select>
+
+    <sql id="transactionSelectParams">
+        <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+        <if test="param.agentNo != null"> AND agent_no = #{param.agentNo} </if>
+        <if test="param.isvNo != null"> AND isv_no = #{param.isvNo} </if>
+        <if test="param.agentSubList != null"> AND agent_no in
+            <foreach item="item" index="index" collection="param.agentSubList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="param.storeIdList != null">
+            AND store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="param.epuserUid != null"> AND mch_no in (select innmch.mch_no from t_mch_info innmch where innmch.created_uid = #{param.epuserUid}) </if>
+
+    </sql>
+
+</mapper>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <link rel="stylesheet" href="/cashier/assets/uni.27a06792.css">
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0" />
+    <title>聚合收银台</title>
+    <!--preload-links-->
+    <!--app-context-->
+    <script type="module" crossorigin src="/cashier/assets/index-667c8958.js"></script>
+    <link rel="stylesheet" href="/cashier/assets/index-09332b47.css">
+  </head>
+  <body>
+    <div id="app"><!--app-html--></div>
+    
+	<script>
+		
+		// 支持多服务商码牌地址
+		 if(/^\/cashier\/(.+)\/pages\/hub\/(default|h5|lite)\/$/.test(window.location.pathname)){
+			window.location.href= '/cashier/pages/hub/' + window.location.pathname.split('/pages/hub/').slice(-1)[0] + window.location.search
+		 }
+	</script>
+  </body>
+</html>

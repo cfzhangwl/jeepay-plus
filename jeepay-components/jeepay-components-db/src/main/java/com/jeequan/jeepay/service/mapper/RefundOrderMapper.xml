@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.RefundOrderMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.RefundOrder">
+        <id column="refund_order_id" property="refundOrderId" />
+        <result column="pay_order_id" property="payOrderId" />
+        <result column="channel_pay_order_no" property="channelPayOrderNo" />
+        <result column="mch_no" property="mchNo" />
+        <result column="isv_no" property="isvNo" />
+        <result column="agent_no" property="agentNo" />
+        <result column="top_agent_no" property="topAgentNo" />
+        <result column="store_id" property="storeId" />
+        <result column="store_name" property="storeName" />
+        <result column="app_id" property="appId" />
+        <result column="mch_name" property="mchName" />
+        <result column="mch_type" property="mchType" />
+        <result column="device_type" property="deviceType" />
+        <result column="device_no" property="deviceNo" />
+        <result column="device_provider" property="deviceProvider" />
+        <result column="mch_refund_no" property="mchRefundNo" />
+        <result column="way_code" property="wayCode" />
+        <result column="way_code_type" property="wayCodeType" />
+        <result column="if_code" property="ifCode" />
+        <result column="pay_amount" property="payAmount" />
+        <result column="refund_amount" property="refundAmount" />
+        <result column="refund_fee_amount" property="refundFeeAmount" />
+        <result column="currency" property="currency" />
+        <result column="state" property="state" />
+        <result column="client_ip" property="clientIp" />
+        <result column="refund_reason" property="refundReason" />
+        <result column="channel_order_no" property="channelOrderNo" />
+        <result column="channel_biz_data" property="channelBizData" />
+        <result column="err_code" property="errCode" />
+        <result column="err_msg" property="errMsg" />
+        <result column="channel_extra" property="channelExtra" />
+        <result column="notify_url" property="notifyUrl" />
+        <result column="ext_param" property="extParam" />
+        <result column="store_user_id" property="storeUserId" />
+        <result column="success_time" property="successTime" />
+        <result column="expired_time" property="expiredTime" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <select id="sumSuccessRefundAmount" resultType="Long">
+        select ifnull(sum(refund_amount), 0) from t_refund_order
+        where pay_order_id = #{payOrderId} and state = 2
+    </select>
+
+    <!-- 查询全部已退款的手续费金额  -->
+    <select id="sumSuccessRefundFeeAmount" resultType="java.math.BigDecimal">
+        select ifnull(sum(refund_fee_amount), 0.0) from t_refund_order
+        where pay_order_id = #{payOrderId} and state = 2
+    </select>
+</mapper>

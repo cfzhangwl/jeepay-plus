@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.SysAdvertConfigMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.SysAdvertConfig">
+        <id column="advert_id" property="advertId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="agent_no" property="agentNo" />
+        <result column="title" property="title" />
+        <result column="content" property="content" />
+        <result column="img_url" property="imgUrl" />
+        <result column="link_url" property="linkUrl" />
+        <result column="app_place" property="appPlace" />
+        <result column="app_place_type" property="appPlaceType" />
+        <result column="app_content" property="appContent" />
+        <result column="advert_sort" property="advertSort" />
+        <result column="change_time" property="changeTime" />
+        <result column="release_state" property="releaseState" />
+        <result column="advert_type" property="advertType" />
+        <result column="created_uid" property="createdUid" />
+        <result column="created_by" property="createdBy" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

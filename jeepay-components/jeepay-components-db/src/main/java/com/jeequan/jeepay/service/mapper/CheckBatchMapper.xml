@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.CheckBatchMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.CheckBatch">
+        <id column="batch_no" property="batchNo" />
+        <result column="if_code" property="ifCode" />
+        <result column="channel_mch_no" property="channelMchNo" />
+        <result column="bill_date" property="billDate" />
+        <result column="state" property="state" />
+        <result column="diff_count" property="diffCount" />
+        <result column="un_handle_diff_count" property="unHandleDiffCount" />
+        <result column="total_count" property="totalCount" />
+        <result column="channel_total_count" property="channelTotalCount" />
+        <result column="total_amount" property="totalAmount" />
+        <result column="channel_total_amount" property="channelTotalAmount" />
+        <result column="total_refund_count" property="totalRefundCount" />
+        <result column="channel_total_refund_count" property="channelTotalRefundCount" />
+        <result column="total_refund_amount" property="totalRefundAmount" />
+        <result column="channel_total_refund_amount" property="channelTotalRefundAmount" />
+        <result column="total_fee" property="totalFee" />
+        <result column="channel_total_fee" property="channelTotalFee" />
+        <result column="org_bill_file_path" property="orgBillFilePath" />
+        <result column="release_state" property="releaseState" />
+        <result column="release_err_msg" property="releaseErrMsg" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <update id="updateUnHandleCountAndState" parameterType="com.jeequan.jeepay.db.entity.CheckBatch">
+        UPDATE t_check_batch
+        SET un_handle_diff_count = un_handle_diff_count - #{unHandleDiffCount}, state = IF(un_handle_diff_count = 0, 1, 0)
+        WHERE batch_no = #{batchNo} AND un_handle_diff_count - #{unHandleDiffCount} >= 0;
+    </update>
+
+</mapper>

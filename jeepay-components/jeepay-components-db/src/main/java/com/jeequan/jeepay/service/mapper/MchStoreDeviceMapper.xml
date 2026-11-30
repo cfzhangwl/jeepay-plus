@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.MchStoreDeviceMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.MchStoreDevice">
+        <id column="device_id" property="deviceId" />
+        <result column="device_name" property="deviceName" />
+        <result column="batch_id" property="batchId" />
+        <result column="config_id" property="configId" />
+        <result column="device_type" property="deviceType" />
+        <result column="provider" property="provider" />
+        <result column="device_no" property="deviceNo" />
+        <result column="device_params" property="deviceParams" />
+        <result column="biz_config_params" property="bizConfigParams" />
+        <result column="bind_qrc_id" property="bindQrcId" />
+        <result column="store_id" property="storeId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="app_id" property="appId" />
+        <result column="agent_no" property="agentNo" />
+        <result column="state" property="state" />
+        <result column="bind_state" property="bindState" />
+        <result column="bind_type" property="bindType" />
+        <result column="bind_time" property="bindTime" />
+        <result column="unbind_time" property="unbindTime" />
+        <result column="alipay_bind_state" property="alipayBindState" />
+        <result column="alipay_shop_id" property="alipayShopId" />
+        <result column="channel_bind_info" property="channelBindInfo" typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <select id="selectAvailableDeviceList" parameterType="java.util.Map" resultType="com.alibaba.fastjson.JSONObject">
+        select msd.device_id as deviceId, msd.device_params as deviceParams, msd.biz_config_params as bizConfigParams, dpc.provider_params as providerParams,
+               msd.provider, msd.device_type as deviceType, msd.bind_type as bindType
+        from t_mch_store_device msd
+        left join t_device_provide_config dpc on msd.config_id = dpc.config_id and dpc.state = 1
+        where msd.state = 1 and msd.bind_state = 1
+        <if test="mchNo != null">and msd.mch_no = #{mchNo}</if>
+        <if test="storeId != null">and msd.store_id = #{storeId}</if>
+        <if test="deviceTypeList != null">
+            and msd.device_type in
+            <foreach item="item" index="index" collection="deviceTypeList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+    </select>
+
+</mapper>

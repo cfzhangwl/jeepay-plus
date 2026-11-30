@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.DivisionTemplateReceiverRelaMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.DivisionTemplateReceiverRela">
+        <id column="template_id" property="templateId" />
+        <result column="receiver_id" property="receiverId" />
+        <result column="if_code" property="ifCode" />
+        <result column="division_type" property="divisionType" />
+        <result column="division_profit" property="divisionProfit" />
+        <result column="template_name" property="templateName" />
+        <result column="receiver_alias" property="receiverAlias" />
+        <result column="acc_no" property="accNo" />
+        <result column="acc_name" property="accName" />
+        <result column="channel_acc_no" property="channelAccNo" />
+        <result column="channel_mch_no" property="channelMchNo" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

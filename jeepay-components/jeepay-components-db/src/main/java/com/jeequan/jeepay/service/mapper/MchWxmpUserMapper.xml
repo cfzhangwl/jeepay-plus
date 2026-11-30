@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.MchWxmpUserMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.MchWxmpUser">
+        <id column="user_id" property="userId" />
+        <result column="sys_user_id" property="sysUserId" />
+        <result column="nickname" property="nickname" />
+        <result column="wx_open_id" property="wxOpenId" />
+        <result column="wx_app_id" property="wxAppId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="send_status" property="sendStatus" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

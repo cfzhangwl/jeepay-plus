@@ -1,0 +1,1195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.PayOrderMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.PayOrder">
+        <id column="pay_order_id" property="payOrderId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="isv_no" property="isvNo" />
+        <result column="agent_no" property="agentNo" />
+        <result column="top_agent_no" property="topAgentNo" />
+        <result column="app_id" property="appId" />
+        <result column="mch_name" property="mchName" />
+        <result column="mch_type" property="mchType" />
+        <result column="store_id" property="storeId" />
+        <result column="store_name" property="storeName" />
+        <result column="lng" property="lng" />
+        <result column="lat" property="lat" />
+        <result column="address" property="address" />
+        <result column="device_type" property="deviceType" />
+        <result column="device_no" property="deviceNo" />
+        <result column="device_provider" property="deviceProvider" />
+        <result column="qrc_id" property="qrcId" />
+        <result column="mch_order_no" property="mchOrderNo" />
+        <result column="if_code" property="ifCode" />
+        <result column="way_code" property="wayCode" />
+        <result column="way_code_type" property="wayCodeType" />
+        <result column="amount" property="amount" />
+        <result column="mch_fee_rate" property="mchFeeRate" />
+        <result column="mch_fee_amount" property="mchFeeAmount" />
+        <result column="mch_order_fee_amount" property="mchOrderFeeAmount" />
+        <result column="currency" property="currency" />
+        <result column="state" property="state" />
+        <result column="notify_state" property="notifyState" />
+        <result column="client_ip" property="clientIp" />
+        <result column="subject" property="subject" />
+        <result column="body" property="body" />
+        <result column="channel_extra" property="channelExtra" />
+        <result column="channel_user" property="channelUser" />
+        <result column="channel_order_no" property="channelOrderNo" />
+        <result column="channel_biz_data" property="channelBizData" />
+        <result column="channel_isv_no" property="channelIsvNo" />
+        <result column="channel_mch_no" property="channelMchNo" />
+        <result column="platform_order_no" property="platformOrderNo" />
+        <result column="platform_mch_order_no" property="platformMchOrderNo" />
+        <result column="refund_state" property="refundState" />
+        <result column="refund_times" property="refundTimes" />
+        <result column="refund_amount" property="refundAmount" />
+        <result column="division_mode" property="divisionMode" />
+        <result column="division_state" property="divisionState" />
+        <result column="division_last_time" property="divisionLastTime" />
+        <result column="err_code" property="errCode" />
+        <result column="err_msg" property="errMsg" />
+        <result column="ext_param" property="extParam" />
+        <result column="notify_url" property="notifyUrl" />
+        <result column="return_url" property="returnUrl" />
+        <result column="buyer_remark" property="buyerRemark" />
+        <result column="seller_remark" property="sellerRemark" />
+        <result column="ep_user_id" property="epUserId" />
+        <result column="store_user_id" property="storeUserId" />
+        <result column="mbr_id" property="mbrId" />
+        <result column="mbr_tel" property="mbrTel" />
+        <result column="pay_card_type" property="payCardType" />
+        <result column="expired_time" property="expiredTime" />
+        <result column="success_time" property="successTime" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <!--交易统计-->
+    <select id="payCount" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+               IFNULL(COUNT(1), 0) AS payCount,
+               IFNULL(SUM(refund_amount), 0) AS refundAmount
+        FROM t_pay_order
+        <where>
+            <include refid="allAgentNoList"/>
+            <include refid="commonPayCount"/>
+        </where>
+    </select>
+
+    <!--支付方式统计-->
+    <select id="payTypeCount" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT IFNULL(COUNT(1), 0) AS typeCount, IFNULL(SUM(amount), 0) AS typeAmount, way_code_type as wayType
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="storeIdList"/>
+        <if test="state != null"> AND state = #{state} </if>
+        <if test="refundState != null"> AND refund_state = #{refundState} </if>
+        <if test="mchNo != null"> AND mch_no = #{mchNo} </if>
+        <if test="agentNo != null"> AND agent_no = #{agentNo} </if>
+        <if test="topAgentNo != null"> AND (agent_no = #{topAgentNo} OR top_agent_no = #{topAgentNo}) </if>
+        <if test="createTimeStart != null"> AND created_at &gt;= #{createTimeStart} </if>
+        <if test="createTimeEnd != null"> AND created_at &lt;= #{createTimeEnd} </if>
+        <if test="agentSubList != null"> AND agent_no in
+            <foreach item="item" index="index" collection="agentSubList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="epuserUid != null"> AND mch_no in (select innmch.mch_no from t_mch_info innmch where innmch.created_uid = #{epuserUid}) </if>
+        GROUP BY way_code_type
+    </select>
+
+    <!-- 支付统计 -->
+    <select id="selectOrderCount" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT pay.groupDate, IFNULL(pay.payAmount, 0) AS payAmount, IFNULL(pay.payCount, 0) AS payCount, IFNULL(ref.refundAmount, 0) AS refundAmount
+        FROM
+        (SELECT DATE_FORMAT(#{createTimeStart}, '%Y-%m-%d') groupDate, IFNULL(SUM(amount), 0) AS payAmount, COUNT(1) AS payCount
+        FROM t_pay_order
+        WHERE state IN (2,4,5)
+        <include refid="storeIdList"/>
+        <if test="mchNo != null"> AND mch_no = #{mchNo} </if>
+        <if test="agentNo != null"> AND agent_no = #{agentNo} </if>
+        <if test="storeId != null"> AND store_id = #{storeId} </if>
+        <if test="topAgentNo != null"> AND (agent_no = #{topAgentNo} OR top_agent_no = #{topAgentNo}) </if>
+        <if test="createTimeStart != null"> AND created_at &gt;= #{createTimeStart} </if>
+        <if test="createTimeEnd != null"> AND created_at &lt;= #{createTimeEnd} </if>
+        <if test="agentSubList != null"> AND agent_no in
+            <foreach item="item" index="index" collection="agentSubList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="epuserUid != null"> AND mch_no in (select innmch.mch_no from t_mch_info innmch where innmch.created_uid = #{epuserUid}) </if>
+        ) pay
+        LEFT JOIN
+        (SELECT DATE_FORMAT(#{createTimeStart}, '%Y-%m-%d') groupDate, IFNULL(SUM(refund_amount), 0) AS refundAmount
+        FROM t_refund_order
+        WHERE state = 2
+        <include refid="storeIdList"/>
+        <if test="mchNo != null"> AND mch_no = #{mchNo} </if>
+        <if test="agentNo != null"> AND agent_no = #{agentNo} </if>
+        <if test="storeId != null"> AND store_id = #{storeId} </if>
+        <if test="topAgentNo != null"> AND (agent_no = #{topAgentNo} OR top_agent_no = #{topAgentNo}) </if>
+        <if test="createTimeStart != null"> AND created_at &gt;= #{createTimeStart} </if>
+        <if test="createTimeEnd != null"> AND created_at &lt;= #{createTimeEnd} </if>
+        <if test="agentSubList != null"> AND agent_no in
+            <foreach item="item" index="index" collection="agentSubList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="epuserUid != null"> AND mch_no in (select innmch.mch_no from t_mch_info innmch where innmch.created_uid = #{epuserUid}) </if>
+        ) ref
+        ON ref.groupDate = pay.groupDate
+    </select>
+
+    <!-- 更新订单退款金额和次数 -->
+    <update id="updateRefundAmountAndCount">
+
+        update t_pay_order
+            set refund_times = refund_times + 1, <!-- 退款次数 +1 -->
+            refund_state = CASE WHEN refund_amount + #{currentRefundAmount} >= amount THEN 2 ELSE 1 END,  <!-- 更新是否已全额退款。 此更新需在refund_amount更新之前，否则需要去掉累加逻辑 -->
+            `state` = CASE WHEN refund_state = 2 THEN 5 ELSE 2 END,  <!-- 更新支付状态是否已退款。 此更新需在refund_state更新之后，如果全额退款则修改支付状态为已退款 -->
+            refund_amount = refund_amount + #{currentRefundAmount}   <!-- 退款金额累加 -->
+        where
+            pay_order_id = #{payOrderId} and `state` = 2 <!-- 订单号 & 成功状态的可退款 -->
+            and refund_amount + #{currentRefundAmount} &lt;= amount  <!-- 已退款金额 + 本次退款金额 小于等于订单金额 -->
+            and refund_state in (0, 1) <!-- 只有未发生退款和部分退款可退 -->
+
+    </update>
+
+    <!--支付订单统计-->
+    <select id="payOrderCount" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT allCount.*, failCount.*, payCount.*, refundCount.* FROM
+          (
+              SELECT IFNULL(SUM(amount) - SUM(refund_amount), 0) AS allPayAmount,
+                     IFNULL(COUNT(1), 0) AS allPayCount
+              FROM t_pay_order
+                <where>
+                    <include refid="allAgentNoList"/>
+                    <include refid="commonPayCount"/>
+                </where>
+          ) allCount,
+          (
+              SELECT IFNULL(SUM(amount) - SUM(refund_amount), 0) AS failPayAmount,
+                     IFNULL(COUNT(1), 0) AS failPayCount
+              FROM t_pay_order
+                <where>
+                    AND state != 2
+                    <include refid="allAgentNoList"/>
+                    <include refid="commonPayCount"/>
+                </where>
+          ) failCount,
+          (
+              SELECT IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+                     IFNULL(COUNT(1), 0) AS payCount,
+                     IFNULL(SUM(mch_fee_amount), 0) AS mchFeeAmount
+              FROM t_pay_order
+                <where>
+                    AND state = 2
+                    <include refid="allAgentNoList"/>
+                    <include refid="commonPayCount"/>
+                </where>
+          ) payCount,
+          (SELECT IFNULL(SUM(refund_amount), 0) AS refundAmount,
+                  IFNULL(COUNT(1), 0) AS refundCount
+           FROM t_pay_order
+                <where>
+                    AND refund_state != 0
+                    <include refid="allAgentNoList"/>
+                    <include refid="commonPayCount"/>
+                </where>
+          ) refundCount
+    </select>
+
+    <!--商户数据统计列表-->
+    <select id="countListByMch" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        mch.mchNo,
+        mch.mchName,
+        mch.agentNo,
+        mch.isvNo,
+        mch.createdAt AS createdAt,
+        <include refid="selectParams"/>
+
+        <include refid="listByMch"/>
+        GROUP BY mch.mchNo
+        ORDER BY ${param.orderType}, createdAt DESC
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>
+    </select>
+
+    <!-- 商户数据统计总数 -->
+    <select id="countByMch" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT
+        count(1) as count
+        <include refid="listByMch"/>
+    </select>
+
+    <!-- 商户数据统计总计 -->
+    <select id="totalByMch" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        <include refid="selectParams"/>
+        <include refid="listByMch"/>
+    </select>
+
+    <!--商户门店数据统计列表-->
+    <select id="countListByStore" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        store.storeId,
+        store.storeName,
+        store.createdAt AS createdAt,
+        <include refid="selectParams"/>
+
+        <include refid="listByStore"/>
+        GROUP BY store.storeId
+        ORDER BY ${param.orderType}, createdAt DESC
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>
+    </select>
+
+    <!-- 商户门店数据统计总数 -->
+    <select id="countByStore" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT
+        count(1) as count
+        <include refid="listByStore"/>
+    </select>
+
+    <!-- 商户门店数据统计总计 -->
+    <select id="totalByStore" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        <include refid="selectParams"/>
+        <include refid="listByStore"/>
+    </select>
+
+    <!--商户支付方式数据统计列表-->
+    <select id="countListByWayCode" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        way.wayCode,
+        way.wayName,
+        <include refid="selectParams"/>
+
+        <include refid="listByWayCode"/>
+        GROUP BY way.wayCode
+        ORDER BY
+        ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>
+    </select>
+
+    <!-- 商户支付方式数据统计总数 -->
+    <select id="countByWayCode" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT
+        count(1) as count
+        <include refid="listByWayCode"/>
+    </select>
+
+    <!-- 商户支付方式数据统计总计 -->
+    <select id="totalByWayCode" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        <include refid="selectParams"/>
+        <include refid="listByWayCode"/>
+    </select>
+
+    <!--商户支付类型数据统计列表-->
+    <select id="countListByWayCodeType" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        way.wayType,
+        <include refid="selectParams"/>
+
+        <include refid="listByWayCodeType"></include>
+        GROUP BY way.wayType
+        ORDER BY
+        ${param.orderType}
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>
+    </select>
+
+    <!-- 商户支付类型数据统计总数 -->
+    <select id="countByWayCodeType" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT
+        count(1) as count
+        <include refid="listByWayCodeType"/>
+    </select>
+
+    <!-- 商户支付类型数据统计总计 -->
+    <select id="totalByWayCodeType" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        <include refid="selectParams"/>
+        <include refid="listByWayCodeType"/>
+    </select>
+
+    <!--交易报表统计列表-->
+    <select id="countListByTransaction" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        d.groupDate,
+        <include refid="selectParams"/>
+
+        <include refid="listByTransaction"/>
+        GROUP BY d.groupDate
+        ORDER BY groupDate DESC
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>
+    </select>
+
+    <!-- 交易报表统计总数 -->
+    <select id="countByTransaction" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT
+        count(1) as count
+        <include refid="listByTransaction"/>
+    </select>
+
+    <!-- 交易报表统计总计 -->
+    <select id="totalByTransaction" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        <include refid="selectParams"/>
+        <include refid="listByTransaction"/>
+    </select>
+
+    <!--代理商统计列表-->
+    <select id="countListByAgent" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        agent.agentNo,
+        agent.agentName,
+        agent.isvNo,
+        agent.createdAt AS createdAt,
+        IFNULL(SUM(rec.calBaseAmount), 0) AS calBaseAmount,
+        IFNULL(SUM(rec.calProfitAmount), 0) AS calProfitAmount,
+        IFNULL(SUM(rec.calFeeAmount), 0) AS calFeeAmount,
+        <include refid="selectParams"/>
+
+        <include refid="listByAgent"/>
+        GROUP BY agent.agentNo
+        ORDER BY ${param.orderType}, createdAt DESC
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>
+    </select>
+
+    <!--代理商统计-->
+    <select id="countByAgent" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT
+        count(1) as count
+        <include refid="listByAgent"/>
+    </select>
+
+    <!-- 代理商统计总计 -->
+    <select id="totalByAgent" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        <include refid="selectParams"/>
+        <include refid="listByAgent"/>
+    </select>
+
+    <!--服务商统计列表-->
+    <select id="countListByIsv" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        isv.isvNo,
+        isv.isvName,
+        isv.createdAt AS createdAt,
+        <include refid="selectParams"/>
+        <include refid="listByIsv"/>
+        GROUP BY isv.isvNo
+        ORDER BY ${param.orderType}, createdAt DESC
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>
+    </select>
+
+    <!--服务商统计-->
+    <select id="countByIsv" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT
+        count(1) as count
+        <include refid="listByIsv"/>
+    </select>
+
+    <!-- 服务商统计总计 -->
+    <select id="totalByIsv" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        <include refid="selectParams"/>
+        <include refid="listByIsv"/>
+    </select>
+
+    <!--通道统计列表-->
+    <select id="countListByChannel" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        define.ifCode,
+        define.ifName,
+        define.createdAt AS createdAt,
+        <include refid="selectParams"/>
+        <include refid="listByChannel"/>
+        GROUP BY define.ifCode
+        ORDER BY ${param.orderType}, createdAt DESC
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>
+    </select>
+
+    <!--通道统计列表-->
+    <select id="countByChannel" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT
+        count(1) as count
+        <include refid="listByChannel"/>
+    </select>
+
+    <!-- 通道统计总计 -->
+    <select id="totalByChannel" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        <include refid="selectParams"/>
+        <include refid="listByChannel"/>
+    </select>
+
+    <!--  通道统计公共参数  -->
+    <sql id="listByChannel">
+        FROM
+        (
+        SELECT
+        if_code AS ifCode,
+        if_name AS ifName,
+        created_at AS createdAt
+        FROM t_pay_interface_define
+        WHERE 1=1
+        <if test="param.ifCode != null"> AND if_code = #{param.ifCode} </if>
+        <if test="param.ifName != null"> AND if_name = #{param.ifName} </if>
+        ) define
+        LEFT JOIN
+        (
+        SELECT
+        SUM(refund_amount) AS refundAmount,
+        COUNT(1) AS refundCount,
+        if_code AS ifCode
+        FROM t_pay_order
+        WHERE 1=1
+        AND refund_state != 0
+        <include refid="commonPayCount"/>
+        GROUP BY ifCode
+        ) ref
+        ON define.ifCode = ref.ifCode
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+        IFNULL(COUNT(1), 0) AS payCount,
+        if_code AS ifCode
+        FROM t_pay_order
+        WHERE 1=1
+        AND state = 2
+        <include refid="commonPayCount"/>
+        GROUP BY ifCode
+        ) pay
+        ON define.ifCode = pay.ifCode
+
+        LEFT JOIN
+        (
+        SELECT
+
+        COUNT(1) AS allCount,
+        IFNULL(SUM(mch_fee_amount), 0) AS fee,
+        if_code AS ifCode
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="commonPayCount"/>
+        GROUP BY ifCode
+        ) allpay
+        ON define.ifCode = allpay.ifCode
+        WHERE 1=1
+    </sql>
+
+    <!--  服务商统计公共参数  -->
+    <sql id="listByIsv">
+        FROM
+        (
+        SELECT
+        isv_no AS isvNo,
+        isv_name AS isvName,
+        created_at AS createdAt
+        FROM t_isv_info
+        WHERE 1=1
+        <if test="param.isvNo != null"> AND isv_no = #{param.isvNo} </if>
+        ) isv
+        LEFT JOIN
+        (
+        SELECT
+        SUM(refund_amount) AS refundAmount,
+        COUNT(1) AS refundCount,
+        isv_no AS isvNo
+        FROM t_pay_order
+        WHERE 1=1
+        AND refund_state != 0
+        <include refid="commonPayCount"/>
+        GROUP BY isvNo
+        ) ref
+        ON isv.isvNo = ref.isvNo
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+        IFNULL(COUNT(1), 0) AS payCount,
+        isv_no AS isvNo
+        FROM t_pay_order
+        WHERE 1=1
+        AND state = 2
+        <include refid="commonPayCount"/>
+        GROUP BY isvNo
+        ) pay
+        ON isv.isvNo = pay.isvNo
+
+        LEFT JOIN
+        (
+        SELECT
+
+        COUNT(1) AS allCount,
+        IFNULL(SUM(mch_fee_amount), 0) AS fee,
+        isv_no AS isvNo
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="commonPayCount"/>
+        GROUP BY isvNo
+        ) allpay
+        ON allpay.isvNo = isv.isvNo
+        WHERE 1=1
+    </sql>
+
+    <sql id="listByAgent">
+        FROM
+        (
+        SELECT
+        agent_no AS agentNo,
+        agent_name AS agentName,
+        isv_no AS isvNo,
+        created_at AS createdAt
+        FROM t_agent_info
+        WHERE 1=1
+        <if test="param.isvNo != null"> AND isv_no = #{param.isvNo} </if>
+        <if test="param.agentNo != null"> AND agent_no = #{param.agentNo} </if>
+        <if test="param.agentName != null"> AND agent_name = #{param.agentName} </if>
+        <include refid="allAgentNoList"/>
+        ) agent
+        LEFT JOIN
+        (
+        SELECT
+        SUM(refund_amount) AS refundAmount,
+        COUNT(1) AS refundCount,
+        agent_no AS agentNo
+        FROM t_pay_order
+        WHERE 1=1
+        AND refund_state != 0
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY agentNo
+        ) ref
+        ON agent.agentNo = ref.agentNo
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+        IFNULL(COUNT(1), 0) AS payCount,
+        agent_no AS agentNo
+        FROM t_pay_order
+        WHERE 1=1
+        AND state = 2
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY agentNo
+        ) pay
+        ON agent.agentNo = pay.agentNo
+
+        LEFT JOIN
+        (
+        SELECT
+
+        COUNT(1) AS allCount,
+        IFNULL(SUM(mch_fee_amount), 0) AS fee,
+        agent_no AS agentNo
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY agentNo
+        ) allpay
+        ON allpay.agentNo = agent.agentNo
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(cal_base_amount), 0) AS calBaseAmount,
+        IFNULL(SUM(cal_profit_amount), 0) AS calProfitAmount,
+        IFNULL(SUM(cal_fee_amount), 0) AS calFeeAmount,
+        info_id AS agentNo
+        FROM t_order_profit_sett_record
+        WHERE 1=1
+        GROUP BY agentNo
+        ) rec
+        ON rec.agentNo = agent.agentNo
+        WHERE 1=1
+    </sql>
+
+    <sql id="listByTransaction">
+        FROM
+        (
+        SELECT b.groupDate FROM (
+        select DATE_FORMAT(FLOOR(a.groupDate), ${param.dateFormat}) AS groupDate
+        from (
+        select curdate() - INTERVAL (a.a + (10 * b.a) + (100 * c.a) + (1000 * d.a) ) DAY as groupDate
+        from (select 0 as a union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9) as a
+        cross join (select 0 as a union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9) as b
+        cross join (select 0 as a union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9) as c
+        cross join (select 0 as a union all select 1 union all select 2 union all select 3 union all select 4 union all select 5 union all select 6 union all select 7 union all select 8 union all select 9) as d
+        ) a
+        where a.groupDate between #{param.startDayTime} and #{param.endDayTime}
+        ) b
+        where 1=1
+
+        GROUP BY groupDate
+        order by groupDate DESC
+        ) d
+        LEFT JOIN
+        (
+        SELECT
+
+        COUNT(1) AS allCount,
+        IFNULL(SUM(mch_fee_amount), 0) AS fee,
+        DATE_FORMAT(created_at, ${param.dateFormat}) groupDate
+
+        FROM t_pay_order
+        WHERE 1=1
+        AND state IN (2,4,5)
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY groupDate
+        ) allpay
+        ON d.groupDate = allpay.groupDate
+        LEFT JOIN
+        (
+        SELECT
+        SUM(refund_amount) AS refundAmount,
+        COUNT(1) AS refundCount,
+        DATE_FORMAT(created_at, ${param.dateFormat}) groupDate
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        AND refund_state != 0
+
+        GROUP BY groupDate
+        ) ref
+        ON d.groupDate = ref.groupDate
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(amount) - SUM(refund_amount) - SUM(mch_fee_amount), 0) AS payAmount,
+        IFNULL(COUNT(1), 0) AS payCount,
+        DATE_FORMAT(created_at, ${param.dateFormat}) groupDate
+        FROM t_pay_order
+        WHERE 1=1
+        AND state IN (2,4)
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY groupDate
+        ) pay
+        ON d.groupDate = pay.groupDate
+        WHERE 1=1
+    </sql>
+
+    <sql id="listByWayCodeType">
+        FROM
+        (
+        SELECT way_type AS wayType
+        FROM t_pay_way
+        WHERE product_type = 'PAY'
+        <if test="param.wayType != null"> AND way_type = #{param.wayType} </if>
+        GROUP BY wayType
+        ) way
+        LEFT JOIN
+        (
+        SELECT
+
+        COUNT(1) AS allCount,
+        IFNULL(SUM(mch_fee_amount), 0) AS fee,
+        way_code_type as wayType
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="commonPayCount"/>
+        GROUP BY wayType
+        ) allpay
+        ON allpay.wayType = way.wayType
+
+        LEFT JOIN
+        (
+        SELECT
+        SUM(refund_amount) AS refundAmount,
+        COUNT(1) AS refundCount,
+        way_code_type as wayType
+        FROM t_pay_order
+        WHERE 1=1
+        AND refund_state != 0
+        <include refid="commonPayCount"/>
+        GROUP BY wayType
+        ) ref
+        ON way.wayType = ref.wayType
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+        IFNULL(COUNT(1), 0) AS payCount,
+        way_code_type as wayType
+        FROM t_pay_order
+        WHERE 1=1
+        AND state = 2
+        <include refid="commonPayCount"/>
+        GROUP BY wayType
+        ) pay
+        ON way.wayType = pay.wayType
+        WHERE 1=1
+    </sql>
+
+    <sql id="listByWayCode">
+        FROM
+        (
+        SELECT
+        way_code as wayCode,
+        way_name AS wayName
+        FROM t_pay_way
+        WHERE product_type = 'PAY'
+        <if test="param.wayCode != null"> AND way_code = #{param.wayCode} </if>
+        <if test="param.wayCodeType != null"> AND way_type = #{param.wayCodeType} </if>
+        ) way
+
+        LEFT JOIN
+        (
+        SELECT
+        SUM(refund_amount) AS refundAmount,
+        COUNT(1) AS refundCount,
+        way_code as wayCode
+        FROM t_pay_order
+        WHERE 1=1
+
+        AND refund_state != 0
+        <include refid="commonPayCount"/>
+        GROUP BY wayCode
+        ) ref
+        ON way.wayCode = ref.wayCode
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+        IFNULL(COUNT(1), 0) AS payCount,
+        way_code as wayCode
+        FROM t_pay_order
+        WHERE 1=1
+        AND state = 2
+        <include refid="commonPayCount"/>
+        GROUP BY wayCode
+        ) pay
+        ON way.wayCode = pay.wayCode
+        LEFT JOIN
+        (
+        SELECT
+
+        COUNT(1) AS allCount,
+        IFNULL(SUM(mch_fee_amount), 0) AS fee,
+        way_code as wayCode
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="commonPayCount"/>
+        GROUP BY wayCode
+        ) allpay
+        ON allpay.wayCode = way.wayCode
+        WHERE 1=1
+    </sql>
+
+    <sql id="listByStore">
+        FROM
+        (
+        SELECT
+        store_id AS storeId,
+        store_name AS storeName,
+        created_at AS createdAt
+        FROM t_mch_store
+        WHERE 1=1
+        <if test="param.storeId != null"> AND store_id = #{param.storeId} </if>
+        <if test="param.storeName != null"> AND store_name = #{param.storeName} </if>
+        <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+        <if test="param.storeIdList != null">
+            AND (
+            store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+        ) store
+        LEFT JOIN
+        (
+        SELECT
+        SUM(refund_amount) AS refundAmount,
+        COUNT(1) AS refundCount,
+        store_id as storeId
+        FROM t_pay_order
+        WHERE 1=1
+        AND refund_state != 0
+        <include refid="commonPayCount"/>
+        GROUP BY storeId
+        ) ref
+        ON store.storeId = ref.storeId
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+        IFNULL(COUNT(1), 0) AS payCount,
+        store_id AS storeId
+        FROM t_pay_order
+        WHERE 1=1
+        AND state = 2
+        <include refid="commonPayCount"/>
+        GROUP BY storeId
+        ) pay
+        ON store.storeId = pay.storeId
+        LEFT JOIN
+        (
+        SELECT
+
+        COUNT(1) AS allCount,
+        IFNULL(SUM(mch_fee_amount), 0) AS fee,
+        store_id as storeId
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="commonPayCount"/>
+        GROUP BY storeId
+        ) allpay
+        ON allpay.storeId = store.storeId
+        WHERE 1=1
+    </sql>
+
+    <sql id="listByMch">
+        FROM
+        (
+        SELECT
+        mch_no AS mchNo,
+        mch_name AS mchName,
+        agent_no AS agentNo,
+        isv_no AS isvNo,
+        created_at AS createdAt
+        FROM t_mch_info
+        WHERE 1=1
+        <include refid="allAgentNoList"/>
+        <if test="param.isvNo != null"> AND isv_no = #{param.isvNo} </if>
+        <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+        <if test="param.mchName != null"> AND mch_name = #{param.mchName} </if>
+        <if test="param.agentNo != null"> AND agent_no = #{param.agentNo} </if>
+        ) mch
+        LEFT JOIN
+        (
+        SELECT
+        SUM(refund_amount) AS refundAmount,
+        COUNT(1) AS refundCount,
+        mch_no as mchNo
+        FROM t_pay_order
+        WHERE 1=1
+        AND refund_state != 0
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY mchNo
+        ) ref
+        ON mch.mchNo = ref.mchNo
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+        IFNULL(COUNT(1), 0) AS payCount,
+        mch_no AS mchNo
+        FROM t_pay_order
+        WHERE 1=1
+        AND state = 2
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY mchNo
+        ) pay
+        ON mch.mchNo = pay.mchNo
+        LEFT JOIN
+        (
+        SELECT
+
+        COUNT(1) AS allCount,
+        IFNULL(SUM(mch_fee_amount), 0) AS fee,
+        mch_no as mchNo
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY mchNo
+        ) allpay
+        ON allpay.mchNo = mch.mchNo
+        WHERE 1=1
+    </sql>
+
+    <!--设备统计列表-->
+    <select id="countListByDevice" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT tpo.deviceType, tpo.deviceNo, tpo.createdAt, IFNULL(mqc.deviceName, IFNULL(msd.deviceName, '')) AS deviceName,
+        <include refid="selectParams"/>
+        <include refid="listByDevice"/>
+        GROUP BY tpo.deviceType, tpo.deviceNo
+        ORDER BY ${param.orderType}, createdAt DESC
+        <if test="param.pageSize != null" >
+            <if test="param.pageNumber != null" >
+                limit ${param.pageNumber}, ${param.pageSize}
+            </if>
+            <if test="param.pageNumber == null" >
+                limit ${param.pageSize}
+            </if>
+        </if>
+    </select>
+
+    <!--设备统计列表-->
+    <select id="countByDevice" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT
+        count(1) as count
+        <include refid="listByDevice"/>
+    </select>
+
+    <!-- 设备统计总计 -->
+    <select id="totalByDevice" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT
+        <include refid="selectParams"/>
+        <include refid="listByDevice"/>
+    </select>
+
+    <!--  设备统计公共参数  -->
+    <sql id="listByDevice">
+        FROM
+        (
+        SELECT device_type AS deviceType, device_no AS deviceNo, device_provider AS deviceProvider, created_at AS createdAt
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY deviceType, deviceNo
+        ) tpo
+        LEFT JOIN
+        (
+        SELECT
+        SUM(refund_amount) AS refundAmount,
+        COUNT(1) AS refundCount,
+        device_type AS deviceType,
+        device_no AS deviceNo
+        FROM t_pay_order
+        WHERE 1=1
+        AND refund_state != 0
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY deviceType, deviceNo
+        ) ref
+        ON tpo.deviceNo = ref.deviceNo and tpo.deviceType = ref.deviceType
+        LEFT JOIN
+        (
+        SELECT
+        IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount,
+        IFNULL(COUNT(1), 0) AS payCount,
+        device_type AS deviceType,
+        device_no AS deviceNo
+        FROM t_pay_order
+        WHERE 1=1
+        AND state = 2
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY deviceType, deviceNo
+        ) pay
+        ON tpo.deviceNo = pay.deviceNo and tpo.deviceType = pay.deviceType
+
+        LEFT JOIN
+        (
+        SELECT
+
+        COUNT(1) AS allCount,
+        IFNULL(SUM(mch_fee_amount), 0) AS fee,
+        device_type AS deviceType,
+        device_no AS deviceNo
+        FROM t_pay_order
+        WHERE 1=1
+        <include refid="allAgentNoList"/>
+        <include refid="commonPayCount"/>
+        GROUP BY deviceType, deviceNo
+        ) allpay
+        ON tpo.deviceNo = allpay.deviceNo and tpo.deviceType = allpay.deviceType
+
+        LEFT JOIN
+        (
+        SELECT
+        qrc_alias AS deviceName,
+        qrc_id AS deviceNo
+        FROM t_mch_qrcode_card
+        GROUP BY deviceNo
+        ) mqc
+        ON tpo.deviceNo = mqc.deviceNo AND tpo.deviceType = 'qr_code'
+
+        LEFT JOIN
+        (
+        SELECT
+        device_name AS deviceName,
+        device_type AS deviceType,
+        provider AS deviceProvider,
+        device_no AS deviceNo
+        FROM t_mch_store_device
+        GROUP BY deviceNo, deviceName
+        ) msd
+        ON tpo.deviceNo = msd.deviceNo AND tpo.deviceProvider = msd.deviceProvider
+        AND ((tpo.deviceType = 'scan_pos' AND msd.deviceType = 3) OR (tpo.deviceType = 'auto_pos' AND msd.deviceType = 4) OR (tpo.deviceType = 'cash_plugin' AND msd.deviceType = 5))
+
+        WHERE tpo.deviceType IS NOT NULL and tpo.deviceNo IS NOT NULL
+    </sql>
+
+    <!--  统计参数通用  -->
+    <sql id="selectParams">
+        IFNULL(SUM(pay.payAmount), 0) AS payAmount,
+        IFNULL(SUM(pay.payCount), 0) AS payCount,
+        IFNULL(SUM(pay.payAmount), 0) + IFNULL(SUM(ref.refundAmount), 0) AS allAmount,
+        IFNULL(SUM(ref.refundAmount), 0) AS refundAmount,
+        IFNULL(SUM(ref.refundCount), 0) AS refundCount,
+        IFNULL(SUM(allpay.allCount), 0) AS allCount,
+        IFNULL(SUM(allpay.fee), 0) AS fee,
+        IFNULL(ROUND((IFNULL(SUM(pay.payCount), 0)/IFNULL(SUM(allpay.allCount), 0)*100), 2), 0) AS round
+    </sql>
+
+    <sql id="commonPayCount">
+        <if test="param.state != null"> AND state = #{param.state} </if>
+        <if test="param.refundState != null"> AND refund_state != 0 </if>
+        <if test="param.mchNo != null"> AND mch_no = #{param.mchNo} </if>
+        <if test="param.agentNo != null"> AND agent_no = #{param.agentNo} </if>
+        <if test="param.topAgentNo != null"> AND (agent_no = #{param.topAgentNo} OR top_agent_no = #{param.topAgentNo}) </if>
+        <if test="param.storeId != null"> AND store_id = #{param.storeId} </if>
+        <if test="param.isvNo != null"> AND isv_no = #{param.isvNo} </if>
+        <if test="param.appId != null"> AND app_id = #{param.appId} </if>
+        <if test="param.wayCode != null"> AND way_code = #{param.wayCode} </if>
+        <if test="param.wayCodeType != null"> AND way_code_type = #{param.wayCodeType} </if>
+        <if test="param.ifCode != null"> AND if_code = #{param.ifCode} </if>
+        <if test="param.notifyState != null"> AND notify_state = #{param.notifyState} </if>
+        <if test="param.divisionState != null"> AND division_state = #{param.divisionState} </if>
+        <if test="param.epUserId != null"> AND ep_user_id = #{param.epUserId} </if>
+        <if test="param.unionOrderId != null">
+            AND (pay_order_id = #{param.unionOrderId} OR mch_order_no = #{param.unionOrderId} OR channel_order_no = #{param.unionOrderId})
+        </if>
+        <if test="param.createTimeStart != null"> AND created_at &gt;= #{param.createTimeStart} </if>
+        <if test="param.createTimeEnd != null"> AND created_at &lt;= #{param.createTimeEnd} </if>
+        <if test="param.deviceType != null"> AND device_type = #{param.deviceType} </if>
+        <if test="param.deviceNo != null"> AND device_no = #{param.deviceNo} </if>
+        <if test="param.storeIdList != null">
+            AND (
+            store_id in
+            <foreach item="item" index="index" collection="param.storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+    </sql>
+
+    <sql id="allAgentNoList">
+        <if test="allAgentNoList != null">
+            AND (
+            agent_no in
+            <foreach item="item" index="index" collection="allAgentNoList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+    </sql>
+
+    <sql id="storeIdList">
+        <if test="storeIdList != null">
+            AND (
+            store_id in
+            <foreach item="item" index="index" collection="storeIdList" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+            )
+        </if>
+    </sql>
+
+
+    <!-- 查询出： 支付成功的订单 && 分润数据不存在的 订单号。 （问题订单待修复） -->
+    <!-- 注意： 此关联查询需要对  t_order_profit_sett_record 的 pay_order_id 设置索引， 否则全表查 非常慢！
+       KEY `Index_Pay_Order_Id` (`pay_order_id`) USING BTREE
+     -->
+    <!-- 20240816改为15天内的数据， 历史不在修复，避免出现 -1改 1的问题。  增加 结算周期的sql过滤条件，避免条数过大 -->
+    <select id="selectSuccessOrderWithProfitIsNull" resultMap="BaseResultMap">
+    <![CDATA[
+        select o.pay_order_id,
+               ( select count(1) from t_order_profit_sett_record r where r.pay_order_id = o.pay_order_id) c
+        from t_pay_order o
+        where o.state in (2, 5)
+          and o.mch_type = 2
+          and o.created_at <= #{endDate}
+          and o.created_at >= DATE_SUB(NOW(), INTERVAL 15 DAY)
+          and EXISTS (
+                select 1 from t_pay_interface_config conf
+                where conf.sett_hold_day >= 0 and conf.info_type = 'ISV' and conf.info_id = o.isv_no and conf.if_code = o.if_code
+            )
+        HAVING c <= 0
+        ]]>
+    </select>
+
+    <!-- 查询  日切支付成功的订单 -->
+    <!-- 查询条件： 支付成功订单  &&  ( (昨天凌晨两点 < 订单成功时间 < 今天开始时间 && 创建时间 < 昨天开始时间)   ||
+                                                          (今天开始时间 <= 订单成功时间 <= 今天凌晨两点 && 创建时间 < 今天开始时间))
+     -->
+    <select id="selectStatsAutoRepairKeys" resultType="java.lang.String">
+        SELECT DISTINCT(CONCAT(mch_no, '_#_', DATE_FORMAT(created_at, '%Y-%m-%d'))) AS repairKey FROM t_pay_order
+        WHERE (state = 2 AND (
+            (success_time > #{param.am2OfYesterday} AND success_time &lt; #{param.beginOfToday} AND created_at &lt; #{param.beginOfYesterday})
+                OR (success_time >= #{param.beginOfToday} AND success_time &lt;= #{param.am2OfToday} AND created_at &lt; #{param.beginOfToday})
+            )
+                  ) ORDER BY created_at DESC
+    </select>
+
+    <!-- 子商户收款金额统计 -->
+    <select id="countTotalAmountBySubMchId" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT IFNULL(SUM(amount) - SUM(refund_amount), 0) AS payAmount FROM t_pay_order
+        WHERE state = 2
+        <if test="ifCode != null"> AND if_code = #{ifCode} </if>
+        <if test="channelWalletUserId != null"> AND channel_mch_no = #{channelWalletUserId} </if>
+        <if test="createTimeStart != null"> AND created_at &gt;= #{createTimeStart} </if>
+        <if test="createTimeEnd != null"> AND created_at &lt;= #{createTimeEnd} </if>
+    </select>
+</mapper>

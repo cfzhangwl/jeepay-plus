@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.MchStoreTerminalMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.MchStoreTerminal">
+        <id column="trm_id" property="trmId" />
+        <result column="trm_no" property="trmNo" />
+        <result column="trm_name" property="trmName" />
+        <result column="trm_type" property="trmType" />
+        <result column="mch_no" property="mchNo" />
+        <result column="mch_name" property="mchName" />
+        <result column="store_id" property="storeId" />
+        <result column="store_name" property="storeName" />
+        <result column="app_id" property="appId" />
+        <result column="agent_no" property="agentNo" />
+        <result column="areacode" property="areacode" />
+        <result column="areacode_names" property="areacodeNames" />
+        <result column="detail_address" property="detailAddress" />
+        <result column="lng" property="lng" />
+        <result column="lat" property="lat" />
+        <result column="state" property="state" />
+        <result column="channel_bind_info" property="channelBindInfo" typeHandler="com.baomidou.mybatisplus.extension.handlers.FastjsonTypeHandler" />
+        <result column="default_flag" property="defaultFlag" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

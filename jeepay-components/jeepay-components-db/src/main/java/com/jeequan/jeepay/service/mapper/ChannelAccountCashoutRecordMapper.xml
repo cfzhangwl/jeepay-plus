@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.ChannelAccountCashoutRecordMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.ChannelAccountCashoutRecord">
+        <id column="rid" property="rid" />
+        <result column="app_id" property="appId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="mch_name" property="mchName" />
+        <result column="isv_no" property="isvNo" />
+        <result column="if_code" property="ifCode" />
+        <result column="channel_sub_mch_id" property="channelSubMchId" />
+        <result column="mch_order_no" property="mchOrderNo" />
+        <result column="pay_order_id" property="payOrderId" />
+        <result column="current_balance" property="currentBalance" />
+        <result column="cashout_amount" property="cashoutAmount" />
+        <result column="state" property="state" />
+        <result column="page_location" property="pageLocation" />
+        <result column="channel_extra" property="channelExtra" />
+        <result column="channel_rid" property="channelRid" />
+        <result column="err_code" property="errCode" />
+        <result column="err_msg" property="errMsg" />
+        <result column="success_time" property="successTime" />
+        <result column="notify_url" property="notifyUrl" />
+        <result column="remark" property="remark" />
+        <result column="bank_name" property="bankName" />
+        <result column="bank_account" property="bankAccount" />
+        <result column="bank_account_name" property="bankAccountName" />
+        <result column="created_uid" property="createdUid" />
+        <result column="created_by" property="createdBy" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+</mapper>

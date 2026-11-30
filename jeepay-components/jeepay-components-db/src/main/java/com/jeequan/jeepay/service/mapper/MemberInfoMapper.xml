@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.MemberInfoMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.MemberInfo">
+        <id column="mbr_id" property="mbrId" />
+        <result column="mbr_name" property="mbrName" />
+        <result column="mbr_tel" property="mbrTel" />
+        <result column="wx_mp_open_id" property="wxMpOpenId" />
+        <result column="wx_lite_open_id" property="wxLiteOpenId" />
+        <result column="ali_user_id" property="aliUserId" />
+        <result column="ysf_user_id" property="ysfUserId" />
+        <result column="mch_no" property="mchNo" />
+        <result column="balance" property="balance" />
+        <result column="safe_key" property="safeKey" />
+        <result column="state" property="state" />
+        <result column="avatar_url" property="avatarUrl" />
+        <result column="remark" property="remark" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <select id="count" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT IFNULL(COUNT(1), 0) memberNum, IFNULL(SUM(balance), 0) balance, IFNULL(recharge.payAmount, 0) payAmount,
+            IFNULL(account.changeCount, 0) changeCount, IFNULL(account.changeAmount, 0) changeAmount FROM t_member_info,
+        (
+        SELECT SUM(pay_amount) payAmount FROM t_member_recharge_record WHERE state = 2
+        <if test="ew != null and ew.sqlSegment != null and ew.sqlSegment != '' ">
+            and ${ew.sqlSegment} <!-- mp条件构造器 -->
+        </if>
+        ) recharge,
+        (
+        SELECT COUNT(1) changeCount, SUM(change_amount) changeAmount FROM t_member_account_history WHERE biz_type = 3
+        <if test="ew != null and ew.sqlSegment != null and ew.sqlSegment != '' ">
+            and ${ew.sqlSegment} <!-- mp条件构造器 -->
+        </if>
+        ) account
+        WHERE 1=1
+        <if test="ew != null and ew.sqlSegment != null and ew.sqlSegment != '' ">
+            and ${ew.sqlSegment} <!-- mp条件构造器 -->
+        </if>
+    </select>
+
+    <select id="selectTotalBalance" resultType="java.lang.Long" parameterType="java.util.Map" >
+        SELECT IFNULL(SUM(balance), 0) AS totalBalance FROM t_member_info
+        WHERE 1=1
+        <if test="ew != null and ew.sqlSegment != null and ew.sqlSegment != '' ">
+            and ${ew.sqlSegment} <!-- mp条件构造器 -->
+        </if>
+    </select>
+</mapper>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.jeequan.jeepay.service.mapper.MemberAccountHistoryMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.jeequan.jeepay.db.entity.MemberAccountHistory">
+        <id column="hid" property="hid" />
+        <result column="mbr_id" property="mbrId" />
+        <result column="mbr_name" property="mbrName" />
+        <result column="mbr_tel" property="mbrTel" />
+        <result column="mch_no" property="mchNo" />
+        <result column="store_id" property="storeId" />
+        <result column="qrc_id" property="qrcId" />
+        <result column="before_amount" property="beforeAmount" />
+        <result column="change_amount" property="changeAmount" />
+        <result column="after_amount" property="afterAmount" />
+        <result column="biz_type" property="bizType" />
+        <result column="rela_biz_order_id" property="relaBizOrderId" />
+        <result column="remark" property="remark" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <!-- 更新商户账户信息， 保证信息数据准确 -->
+    <update id="updateBalanceByMbrId" parameterType="com.jeequan.jeepay.db.entity.MemberInfo">
+        update t_member_info
+        <set>
+            <if test="balance != null" >
+                balance = balance + #{balance},
+            </if>
+        </set>
+        where mbr_id = #{mbrId}
+        <if test="balance != null" >
+            and (balance + #{balance} ) >= 0
+        </if>
+    </update>
+
+    <update id="updateSafeKey" parameterType="Map">
+        update t_member_info set safe_key = md5(CONCAT(mbr_id, '_', balance, '_', #{safePwd}))
+        where mbr_id = #{mbrId}
+    </update>
+
+    <select id="count" resultType="java.util.Map" parameterType="java.util.Map" >
+        SELECT IFNULL(SUM(1), 0) countNum, IFNULL(SUM(change_amount), 0) changeAmount
+        FROM t_member_account_history
+        WHERE 1=1
+        <if test="ew != null and ew.sqlSegment != null and ew.sqlSegment != '' ">
+            and ${ew.sqlSegment} <!-- mp条件构造器 -->
+        </if>
+    </select>
+
+</mapper>

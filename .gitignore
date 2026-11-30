@@ -55,5 +55,5 @@ unpackage/
 .DS_Store
 
 # [忽略开发配置文件]
-conf/devCommons/config/application.yml
-/jeepay-task-center/src/main/resources/application.properties
+#conf/devCommons/config/application.yml
+#/jeepay-task-center/src/main/resources/application.properties

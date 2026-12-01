@@ -117,7 +117,7 @@ logging:
 # xxl-job 执行器配置项
 xxl-job:
   executor:
-    admin-address: http://jeepay-task-center-plus:9300/xxl-job-admin  # 调度中心部署根地址 [选填]：如调度中心集群部署存在多个地址则用逗号分隔。执行器将会使用该地址进行"执行器心跳注册"和"任务结果回调"；为空则关闭自动注册；
+    admin-address: http://127.0.0.1:9300/xxl-job-admin  # 调度中心部署根地址 [选填]：如调度中心集群部署存在多个地址则用逗号分隔。执行器将会使用该地址进行"执行器心跳注册"和"任务结果回调"；为空则关闭自动注册；
     access-token: jeepayTaskToken@2022 # 执行器通讯TOKEN
     appname: jeepay-plus-executor # 执行器AppName [选填]：执行器心跳注册分组依据；为空则关闭自动注册
     port: 9316 # 执行器端口号 [选填]：小于等于0则自动获取；默认端口为9999，单机部署多个执行器时，注意要配置不同执行器端口；

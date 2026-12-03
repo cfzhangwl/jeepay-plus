@@ -18,9 +18,9 @@ server:
 db-config:
   master: #主库配置(必填)
     # yml填写url连接串， 无需将&符号进行转义
-    url: jdbc:mysql://mysql8:3306/jeepayplus?zeroDateTimeBehavior=convertToNull&useUnicode=true&characterEncoding=utf-8&autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true
+    url: jdbc:mysql://127.0.0.1:3306/jeepayplus?zeroDateTimeBehavior=convertToNull&useUnicode=true&characterEncoding=utf-8&autoReconnect=true&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: jeepayplusdbpw123456
+    password: mysql
     encrypt-account: false # 连接账号和密码是否已加密。 true：db的账密需配置密文，函数详见 DBProp.main()； false: db账密请填写明文
     # 连接池配置项
     initial-size: 5 #初始化时建立物理连接的个数
@@ -65,7 +65,7 @@ spring:
   cache:
     type: redis
   redis:
-    host: redis6
+    host: 127.0.0.1
     port: 6379
     database: 2    #1库：运营平台  #2库：商户系统 #3库：支付网关 #4库：代理商
     timeout: 1000
@@ -74,7 +74,7 @@ spring:
 
 # #activeMQ配置 ( 注意： activeMQ配置项需在spring的下级 )
   activemq:
-    broker-url: failover:(tcp://activemq5:61616?wireFormat.maxInactivityDuration=0)  #连接地址
+    broker-url: failover:(tcp://127.0.0.1:61616?wireFormat.maxInactivityDuration=0)  #连接地址
     in-memory: false # Jeepay项目不可使用内存模式， 需要连接多个消费者。
     user: system # activeMQ默认无需账密认证。 打开认证：activemq.xml添加simpleAuthenticationPlugin标签，账密在credentials.properties文件。
     password: manager
